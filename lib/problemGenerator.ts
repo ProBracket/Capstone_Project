@@ -33,6 +33,8 @@ import { isCorrect, isValidProblem, type Problem } from "@/lib/tutor";
 // Same model as the rest of the app.
 const MODEL = "gpt-4o-mini";
 
+export type QuestionFormat = "text" | "multiple-choice";
+
 // The curriculum only covers Grades 4 to 9, so other levels are moved to
 // the nearest covered grade (e.g. Grade 3 → 4, Grade 11 → 9).
 const LOWEST_GRADE = 4;
@@ -97,6 +99,19 @@ const PROBLEM_SCHEMA = {
 };
 
 // ─────────────────────────────────────────────────────────────
+
+const MULTIPLE_CHOICE_SCHEMA = {
+  ...PROBLEM_SCHEMA,
+  properties: {
+    ...PROBLEM_SCHEMA.properties,
+    choices: {
+      type: "array",
+      items: { type: "string" },
+    },
+  },
+  required: [...PROBLEM_SCHEMA.required, "choices"],
+};
+
 // BLOCK B: Choosing a topic
 // ─────────────────────────────────────────────────────────────
 
@@ -162,6 +177,35 @@ function keepCheckableAnswers(problem: Problem): Problem {
  *   - the explanation DOES contain the answer (otherwise the AI contradicted
  *     itself, and the explanation would teach the wrong thing)
  */
+function hasValidChoices(problem: Problem): boolean {
+  const choices = problem.choices;
+
+  if (!Array.isArray(choices) || choices.length !== 4) {
+    return false;
+  }
+
+  if (!choices.every(choice =>
+    typeof choice === "string" &&
+    choice.trim().length > 0 &&
+    choice.length <= 100 &&
+    isMessageAllowed(choice)
+  )) {
+    return false;
+  }
+
+  const normalized = choices.map(choice =>
+    choice.trim().toLowerCase().replace(/\s+/g, " ")
+  );
+
+  if (new Set(normalized).size !== 4) {
+    return false;
+  }
+
+  return choices.filter(choice =>
+    isCorrect(problem, choice)
+  ).length === 1;
+}
+
 function isUsableProblem(problem: Problem): boolean {
   if (!isValidProblem(problem)) {
     return false;
@@ -212,7 +256,8 @@ async function writeProblem(
   openai: OpenAI,
   subject: Problem["subject"],
   grade: number,
-  topic: Topic
+  topic: Topic,
+  format: QuestionFormat = "text"
 ): Promise<Problem | null> {
   const response = await openai.responses.create({
     model: MODEL,
@@ -230,7 +275,10 @@ async function writeProblem(
       `- The question must contain everything needed to answer it. If it is about a ` +
       `passage or a sentence, include that short passage (1 to 3 sentences) inside the question.\n` +
       `- The question must have exactly ONE correct answer that is a number or 1 to 3 words. ` +
-      `No multiple choice, no "explain why" questions, no opinion questions.\n` +
+      `No "explain why" questions, no opinion questions.\n` +
+      (format === "multiple-choice"
+        ? `- Generate exactly 4 distinct answer choices in "choices". Exactly one must be correct. Include three plausible incorrect options. Keep choices short and age-appropriate. Randomize the correct answer position. Do not label choices A, B, C or D. Do not reveal the answer in the hints.\n`
+        : `- No multiple-choice questions. Use short written answers only.\n`) +
       `- For math, the answer is a whole number, a decimal or a simple fraction: no ` +
       `coordinates, no units, no mixed numbers. The first item in "answers" is just the ` +
       `number, e.g. "56", "2.5" or "3/4".\n` +
@@ -246,7 +294,7 @@ async function writeProblem(
       format: {
         type: "json_schema",
         name: "practice_problem",
-        schema: PROBLEM_SCHEMA,
+        schema: format === "multiple-choice" ? MULTIPLE_CHOICE_SCHEMA : PROBLEM_SCHEMA,
         strict: true,
       },
     },
@@ -272,7 +320,7 @@ async function solveProblem(openai: OpenAI, problem: Problem): Promise<string> {
       "Answer the question. Reply with ONLY the answer: a number or at most 3 words. " +
       "No sentence, no explanation. If the question cannot be answered from its own " +
       "text alone (for example it refers to a story that isn't included), reply UNANSWERABLE.",
-    input: problem.question,
+    input: problem.choices ? problem.question + "\nChoices:\n" + problem.choices.join("\n") : problem.question,
     max_output_tokens: 30,
   });
   return response.output_text.trim();
@@ -304,12 +352,13 @@ export async function generateProblem(
   openai: OpenAI,
   subject: Problem["subject"],
   grade: number,
-  topic: Topic
+  topic: Topic,
+  format: QuestionFormat = "text"
 ): Promise<Problem | null> {
   try {
-    const written = await writeProblem(openai, subject, grade, topic);
+    const written = await writeProblem(openai, subject, grade, topic, format);
     const problem = written === null ? null : keepCheckableAnswers(written);
-    if (problem === null || !isUsableProblem(problem)) {
+    if (problem === null || !isUsableProblem(problem) || (format === "multiple-choice" && !hasValidChoices(problem))) {
       console.warn("Generated problem rejected by checks:", subject);
       return null;
     }
@@ -327,6 +376,7 @@ export async function generateProblem(
       answers: problem.answers.map((answer) => answer.trim()),
       hints: [problem.hints[0], problem.hints[1], problem.hints[2]],
       explanation: problem.explanation.trim(),
+      ...(format === "multiple-choice" && problem.choices ? { choices: problem.choices } : {}),
     };
   } catch (error) {
     console.error("Problem generation failed:", subject, error);

@@ -39,6 +39,8 @@ export type Problem = {
   // children can write the same answer different ways, e.g. ["12", "twelve"].
   answers: string[];
 
+  choices?: [string, string, string, string];
+
   // Exactly 3 hints, smallest first. [string, string, string] means "a list of
   // exactly 3 pieces of text", so a problem with 2 or 4 hints shows an error.
   // Lists count from 0: 1st wrong try → hints[0], 2nd → hints[1], 3rd → hints[2].
