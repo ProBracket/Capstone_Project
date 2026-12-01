@@ -13,7 +13,7 @@ const setupSteps = [
   },
   {
     title: "Choose your settings",
-    body: "placeholder"
+    body: "Set a parent PIN to keep your settings safe, and read your child's chats with Bud anytime."
   },
 ];
 
