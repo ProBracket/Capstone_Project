@@ -1,6 +1,6 @@
 /** Which child is using the app on this browser.
  *
- * The welcome page saves the picked child's id (through CalibrationGate), the
+ * app/child/ActiveChildProvider.tsx saves the child id Supabase confirms, the
  * side menu's "Switch learner" removes it (components/ChildNavbar.tsx), and
  * pages like the chat read it here. Stored as "selectedChildId", the same
  * name the side menu uses.
