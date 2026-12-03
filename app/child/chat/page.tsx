@@ -15,14 +15,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import ChildNavbar from "@/components/ChildNavbar";
+import { useActiveChildId } from "@/app/child/ActiveChildProvider";
 import { getActiveChildId } from "@/lib/activeChild";
 import { authHeaders } from "@/lib/authHeaders";
 import { getChildLevel } from "@/lib/calibrationResults";
 import {
   endConversation,
+  getConversations,
+  getMessages,
+  getTutorState,
   saveMessage,
+  saveTutorState,
   startConversation,
   type MessageRole,
+  type Conversation,
 } from "@/lib/conversations";
 import {
   getBudReply,
@@ -49,6 +55,14 @@ type ChatMessage = {
   role: "child" | "assistant";
   text: string;
 };
+
+function chatDate(isoDate: string): string {
+  return new Date(isoDate).toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+}
 
 /** Gets new problems for a conversation from /api/bud/problems, QUESTIONS_PER_SUBJECT
  * per subject (lib/tutor.ts), at the child's level for each subject.
@@ -183,6 +197,97 @@ export default function ChatPage() {
     return level;
   }
 
+   // PIECE C8: Chat history (lists past chats)
+  const childId = useActiveChildId();
+  // Child's saved chats, newest first
+  const [pastChats, setPastChats] = useState<Conversation[]>([]);
+  // null = the live chats, an id = an old chat shown read-only.
+  const [viewingId, setViewingId] = useState<string | null>(null);
+  const [viewingMessages, setViewingMessages] = useState<ChatMessage[]>([]);
+  const [loadingOldChat, setLoadingOldChat] = useState(false);
+  //The live chat's id once it's save (after the first message).
+  const [liveId, setLiveId] = useState<string | null>(null);
+  const lastOpened = useRef<string | null>(null);
+
+  async function refreshPastChats() {
+    const { data, error } = await getConversations(childId);
+    if (error || !data) {
+      console.error("could not load the chat history:", error);
+      return;
+    }
+    setPastChats(data);
+  }
+
+  useEffect(() => {
+    let closed = false;
+    getConversations(childId).then(({ data, error }) => {
+      if(closed) return;
+      if (error || !data) {
+        console.error("Could not load the chat history:", error);
+        return;
+      }
+      setPastChats(data);
+    });
+    return () => {
+      closed = true;
+    };
+  }, [childId]);
+
+  async function openChat(conversationId: string | null) {
+    // Not while Bud is answering: his reply would land in (and be saved
+    // into) the other chat.
+    if (thinking) return;
+    lastOpened.current = conversationId;
+
+    if (conversationId === null || conversationId === liveId) {
+      setViewingId(null);
+      return;
+    }
+
+    setViewingId(conversationId);
+    setViewingMessages([]);
+    setLoadingOldChat(true);
+
+    // The messages and Bud's saved memory, loaded at the same time.
+    const [{ data, error }, { data: saved }] = await Promise.all([
+      getMessages(conversationId),
+      getTutorState(conversationId),
+    ]);
+
+    if (lastOpened.current !== conversationId) return;
+    setLoadingOldChat(false);
+
+    if (error || !data) {
+      console.error("Could not load the chat:", error);
+      setViewingMessages([
+        { role: "assistant", text: "Oops, I couldn't open this chat. Try again later!"},
+      ]);
+      return;
+    }
+    const oldMessages = data.map((m) => ({ role: m.role, text: m.content }));
+
+    // Unfinished, with Bud's memory saved, and the problems still look right:
+    // make it the live chat again so the child can keep answering.
+    if (
+      saved &&
+      !saved.finished &&
+      Array.isArray(saved.problems) &&
+      saved.problems.every(isValidProblem)
+    ) {
+      setMessages(oldMessages);
+      setTutorState(saved);
+      conversation.current = Promise.resolve(conversationId); // new messages save into THIS chat
+      setLiveId(conversationId);
+      setLoadingProblems(false);
+      setDraft("");
+      setViewingId(null);
+      return;
+    }
+
+    // Finished (or saved before chats could be continued): read-only.
+    setViewingMessages(oldMessages);
+  }
+
   // ─────────────────────────────────────────────────────────────
   // PIECE C6: Saving the conversation for parents (TF-15)
   // ─────────────────────────────────────────────────────────────
@@ -213,6 +318,8 @@ export default function ChatPage() {
           return null;
         }
         await saveMessage(data.id, "assistant", openingMessage.current);
+        setLiveId(data.id);
+        refreshPastChats();
         return data.id;
       })();
     }
@@ -311,12 +418,19 @@ export default function ChatPage() {
     // 5. Keep Bud's updated memory for the next message (unless blocked).
     if (countThisMessage) {
       setTutorState(reply.state);
+      // Save Bud's memory too, so this chat can be continued later.
+      const newState = reply.state;
+      queueSave((conversationId) => saveTutorState(conversationId, newState));
 
       // This message finished the last problem: mark the conversation as
       // ended and save the summary parents see (getSummary in lib/tutor.ts).
       if (!tutorState.finished && reply.state.finished) {
         const summary = getSummary(reply.state);
-        queueSave((conversationId) => endConversation(conversationId, summary));
+        queueSave(async (conversationId) => {
+          const result = await endConversation(conversationId, summary);
+          refreshPastChats(); // so the list shows the summary
+          return result;
+        });
       }
     }
   }
@@ -339,7 +453,7 @@ export default function ChatPage() {
     // behavior "smooth" = glide instead of jumping;
     // block "nearest"   = scroll only as much as needed (so the whole page doesn't jump).
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [messages, thinking]);
+  }, [messages, thinking, viewingId, viewingMessages]);
 
   // ─────────────────────────────────────────────────────────────
   // PIECE C7: New problems for every conversation
@@ -387,11 +501,18 @@ export default function ChatPage() {
     setLoadingProblems(true);
     // The next message starts a new conversation in the parent's history.
     conversation.current = null;
+    setLiveId(null);
+    setViewingId(null);
     loadProblems();
   }
 
   // Design from the chat redesign (#21, #22): Bud's header, bubbles with his
   // avatar, typing dots, and the team's colour tokens from globals.css.
+  const viewingOldChat = viewingId !== null;
+  const shownMessages = viewingOldChat ? viewingMessages : messages;
+  const viewedChat = pastChats.find((chat) => chat.id === viewingId);
+  const oldChats = pastChats.filter((chat) => chat.id !== liveId);
+
   return (
     <>
       <ChildNavbar />
@@ -399,7 +520,55 @@ export default function ChatPage() {
       {/* ml-sidebar = a left margin the width of the side menu, so the chat
           sits beside the menu instead of underneath it. */}
       <main className="ml-sidebar h-screen bg-background p-6 flex justify-center">
-        <div className="flex h-full w-full max-w-3xl flex-col overflow-hidden rounded-card border border-border bg-surface shadow-raised">
+        <div className="flex h-full w-full max-w-5xl overflow-hidden rounded-card border border-border bg-surface shadow-raised">
+          <aside className="flex w-60 shrink-0 flex-col border-r border-border">
+            <h2 className="border-b border-border px-5 py-5 text-lg font-bold text-foreground">
+              Your chats
+            </h2>
+            <div className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
+              <button
+                type="button"
+                onClick={() => openChat(null)}
+                disabled={thinking}
+                aria-current={!viewingOldChat ? "true" : undefined}
+                className={`rounded-xl px-3 py-3 text-left transition disabled:opacity-50 ${
+                  !viewingOldChat ? "bg-primary-soft" : "hover:bg-surface-muted"
+                }`}
+                >
+                  <span className="block font-semibold text-foreground">Current Chat</span>
+                  <span className="block text-sm text-muted">
+                    {tutorState.finished ? "Finished" : "In progress"}
+                  </span>
+                </button>
+
+                {oldChats.map((chat) => (
+                  <button
+                    key={chat.id}
+                    type="button"
+                    onClick={() => openChat(chat.id)}
+                    disabled={thinking}
+                    aria-current={viewingId === chat.id ? "true" : undefined}
+                    className={`rounded-xl px-3 py-3 text-left transition disabled:opacity-50 ${
+                      viewingId === chat.id ? "bg-primary-soft" : "hover:bg-surface-muted"
+                    }`}
+                    >
+                      <span className="block font-semibold text-foreground">
+                        {chatDate(chat.started_at)}
+                      </span>
+                      <span className="line-clamp-2 text-sm text-muted">
+                        {chat.summary ?? "Not finished"}
+                      </span>
+                    </button>
+                ))}
+
+                {oldChats.length === 0 && (
+                  <p className="px-3 py-2 text-sm text-muted"> Your old chats will show up here</p>
+                )}
+            </div>
+          </aside>
+
+          {/* ----- THE CHAT (right column) ----- */}
+          <div className="flex min-w-0 flex-1 flex-col">
 
           {/* Header: Bud's avatar and name */}
           <header className="flex items-center gap-4 border-b border-border px-6 py-4">
@@ -412,10 +581,26 @@ export default function ChatPage() {
             </div>
           </header>
 
+          {/* Only when an old chat is open: which one it is, and the way back. */}
+          {viewingOldChat && (
+            <div className="flex items-center justify-between gap-3 border-b border-border bg-surface-muted px-6 py-3">
+              <p className="font-semibold text-muted">
+                Old chat{viewedChat ? ` from ${chatDate(viewedChat.started_at)}` : ""}
+              </p>
+              <button
+                type="button"
+                onClick={() => openChat(null)}
+                className="rounded-full border border-primary px-4 py-1.5 text-sm font-semibold text-primary transition hover:bg-primary-soft"
+              >
+                Back to my chat
+              </button>
+            </div>
+          )}
+
           {/* Messages. overflow-y-auto = scroll inside this box when the
               messages don't fit, so the typing box always stays visible. */}
           <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-6 py-6">
-            {messages.map((message, index) =>
+            {shownMessages.map((message, index) =>
               message.role === "child" ? (
                 // Child's message: right side.
                 // whitespace-pre-line makes the "\n" line breaks from tutor.ts show up.
@@ -438,15 +623,20 @@ export default function ChatPage() {
               )
             )}
 
+            {/* While an old chat is loading. */}
+            {viewingOldChat && loadingOldChat && (
+              <p className="self-center text-muted">Opening your chat...</p>
+            )}
+
             {/* While the problems are being written. */}
-            {loadingProblems && (
+            {!viewingOldChat && loadingProblems && (
               <p className="self-center text-muted">
                 {TUTOR_NAME} is getting your questions ready...
               </p>
             )}
 
             {/* Typing dots while Bud is thinking (waiting for the AI). */}
-            {(thinking || loadingProblems) && (
+            {!viewingOldChat && (thinking || loadingProblems) && (
               <div className="flex items-end gap-2 self-start">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-base">
                   🌱
@@ -460,7 +650,7 @@ export default function ChatPage() {
             )}
 
             {/* Only shown once every problem is finished. */}
-            {tutorState.finished && (
+            {!viewingOldChat && tutorState.finished && (
               <button
                 type="button"
                 onClick={handleStartOver}
@@ -475,8 +665,10 @@ export default function ChatPage() {
             <div ref={bottomRef} />
           </div>
 
-          {/* Typing box. A <form> sends when the button is clicked OR when
-              Enter is pressed, so no extra code is needed for the Enter key. */}
+          {/* Typing box, only for the live chat (old chats are read-only).
+              A <form> sends when the button is clicked OR when Enter is
+              pressed, so no extra code is needed for the Enter key. */}
+          {!viewingOldChat && (
           <form
             onSubmit={handleSend}
             className="flex gap-3 border-t border-border bg-surface px-6 py-4"
@@ -504,6 +696,8 @@ export default function ChatPage() {
               Send
             </button>
           </form>
+          )}
+          </div>
         </div>
       </main>
     </>
