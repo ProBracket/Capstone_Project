@@ -11,7 +11,7 @@
  * Supabase whether that token belongs to a real, signed-in user. A token
  * can't be faked: Supabase checks its signature and that it hasn't expired.
  */
-import { createClient, type User } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 
 /** Reads the token from "Authorization: Bearer <token>", or null. */
 function readBearerToken(request: Request): string | null {
@@ -47,6 +47,18 @@ export async function getSignedInUser(request: Request): Promise<User | null> {
   } catch {
     return null;
   }
+}
+
+export function supabaseAsUser(request: Request): SupabaseClient {
+  const token = readBearerToken(request) ?? "";
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    }
+  );
 }
 
 /** The response every protected route sends when there's no valid login. */

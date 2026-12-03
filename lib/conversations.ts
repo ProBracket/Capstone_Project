@@ -13,8 +13,12 @@
  *
  * Messages are only ever added, never edited or deleted, so a transcript
  * can't be changed afterwards.
+ *
+ * conversations.tutor_state keeps Bud's memory of a chat (its problems and
+ * how far the child got), so the child can continue an unfinished chat.
  */
 import { supabase } from "@/lib/supabase";
+import type { TutorState } from "@/lib/tutor";
 
 // Who wrote a message. Same words as the database: "assistant" = Bud.
 export type MessageRole = "child" | "assistant";
@@ -114,4 +118,26 @@ export function getMessages(conversationId: string) {
     // their creation times keep them in order.
     .order("created_at", { ascending: true })
     .overrideTypes<ConversationMessage[], { merge: false }>(); // tells TypeScript the shape of each row
+}
+
+/** Saves Bud's memory of a chat (its problems and how far the child got),
+ * so the child can continue it later. Returns { error }.
+ */
+export function saveTutorState(conversationId: string, state: TutorState) {
+  return supabase
+    .from("conversations")
+    .update({ tutor_state: state })
+    .eq("id", conversationId);
+}
+
+/** Bud's saved memory for one chat. Returns { data, error };
+ * data is null if it was never saved (e.g. chats from before this existed).
+ */
+export async function getTutorState(conversationId: string) {
+  const { data, error } = await supabase
+    .from("conversations")
+    .select("tutor_state")
+    .eq("id", conversationId)
+    .maybeSingle();
+  return { data: (data?.tutor_state ?? null) as TutorState | null, error };
 }
