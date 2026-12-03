@@ -37,6 +37,7 @@ export default function LessonPractice({ problems }: LessonPracticeProps) {
     { role: "assistant", text: getOpeningReply(problems).message },
   ]);
   const [draft, setDraft] = useState("");
+  const choices = tutorState.problems[tutorState.problemIndex]?.choices;
 
   // Keep the newest message in view, inside the box only.
   const listRef = useRef<HTMLDivElement>(null);
@@ -102,9 +103,37 @@ export default function LessonPractice({ problems }: LessonPracticeProps) {
       </div>
 
       {/* Answer box. A <form> sends on the button OR the Enter key. */}
+      {!tutorState.finished && choices && (
+        <fieldset className="grid gap-3 px-6 py-4">
+          <legend className="font-semibold text-foreground">
+            Choose your answer
+          </legend>
+          {choices.map((choice, index) => (
+            <label
+              key={index}
+              className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${
+                draft === choice
+                  ? "border-primary bg-primary-soft"
+                  : "border-border bg-background hover:bg-surface-muted"
+              }`}
+            >
+              <input
+                type="radio"
+                name="lesson-choice"
+                checked={draft === choice}
+                onChange={() => setDraft(choice)}
+              />
+              <span className="text-foreground">
+                {String.fromCharCode(65 + index)}. {choice}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+
       <form onSubmit={handleSend} className="flex gap-3 border-t border-border px-6 py-4">
         <input
-          type="text"
+          type="text" hidden={Boolean(choices) && !tutorState.finished}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           placeholder={tutorState.finished ? "Practice finished! 🌟" : "Type your answer..."}

@@ -168,7 +168,7 @@ async function practiceProblem(
 ): Promise<Problem | null> {
   const focusedTopic: Topic = { ...topic, outcomes: [outcome] };
   for (let attempt = 0; attempt < ATTEMPTS_PER_PROBLEM; attempt++) {
-    const problem = await generateProblem(openai, subject, grade, focusedTopic);
+    const problem = await generateProblem(openai, subject, grade, focusedTopic, "multiple-choice");
     if (problem !== null) {
       return problem;
     }
