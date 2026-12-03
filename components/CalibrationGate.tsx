@@ -1,8 +1,10 @@
 /** Sends a child to the calibration test the first time they use the app.
  *
- * Placed on the child's welcome page. It shows nothing on screen. It checks
- * whether this child has finished calibration and, if not, moves them to
- * /calibration?childId=<id>, which starts at their school grade.
+ * Placed in app/child/layout.tsx, so it runs on every /child page. It shows
+ * nothing on screen. It checks whether this child has finished calibration
+ * and, if not, moves them to /calibration?childId=<id>, which starts at their
+ * school grade. /calibration is outside /child, so this never sends a child
+ * there again while they're already doing it.
  *
  * Which child it is comes from app/child/layout.tsx, which asks Supabase who
  * is playing on this device (and saves it for lib/activeChild.ts). It used to

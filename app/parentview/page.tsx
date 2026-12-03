@@ -1,6 +1,6 @@
 /** Parent view (/parentview) — where parents land after logging in.
  * 1. Profile picker: "Who's learning today?" with the parent's children.
- *    Picking a child goes to the child experience at /child/welcome. A child
+ *    Picking a child goes to the child experience at /child. A child
  *    with a picture lock enters their pictures first. Supabase remembers
  *    which child is playing on this device (active_child), not the URL.
  * 2. Gear button → PIN screen.
@@ -146,7 +146,7 @@ export default function ParentView() {
       setError(error.message);
       return;
     }
-    router.push("/child/welcome");
+    router.push("/child");
   }
 
   // Gear button: lock first, then ask for the PIN.
@@ -290,7 +290,7 @@ export default function ParentView() {
             {screen === "child-pin" && pinChild && (
               <ChildPinScreen
                 child={pinChild}
-                onUnlocked={() => router.push("/child/welcome")}
+                onUnlocked={() => router.push("/child")}
                 onAskGrownUp={openSettings}
                 onBack={goHome}
               />

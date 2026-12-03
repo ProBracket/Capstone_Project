@@ -546,7 +546,7 @@ const [completedSubjects, setCompletedSubjects] =
             {/* All subjects done: the child can go on to the rest of the app. */}
             {completedSubjects.length === CALIBRATION_SUBJECTS.length && childId !== null && (
               <Link
-                href={`/child/welcome?childId=${childId}`}
+                href={`/child`}
                 className="mt-6 inline-flex items-center gap-2 rounded-2xl border-b-4 border-teal-900 bg-primary px-7 py-3 text-lg font-extrabold text-on-primary transition hover:bg-primary-hover active:translate-y-1 active:border-b-0"
               >
                 All done! Continue to ThinkFirst
