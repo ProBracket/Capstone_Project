@@ -26,6 +26,15 @@ export function verifyParentPin(pin: string) {
   return supabase.rpc("verify_parent_pin", { pin });
 }
 
+/** Changes the PIN. The current PIN must be right first.
+ * Returns { data: true } when changed and { data: false } when the current
+ * PIN is wrong. Wrong tries count toward the same 5-try lockout as
+ * verifyParentPin, so this can't be used to guess the PIN.
+ */
+export function changeParentPin(currentPin: string, newPin: string) {
+  return supabase.rpc("change_parent_pin", { current_pin: currentPin, new_pin: newPin });
+}
+
 /** Turns the switch OFF. Call whenever the parent leaves Settings/Dashboard,
  * so a child can't get back in without the PIN.
  * async + await on purpose: Supabase only sends a request once something

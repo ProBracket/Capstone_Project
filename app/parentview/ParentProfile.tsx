@@ -1,5 +1,6 @@
 /** Parent Profile section of the Parent Dashboard.
  * Shows the logged-in parent's name and email and lets them edit their name.
+ * Also has the Change PIN box (ChangePin.tsx).
  * All Supabase calls go through lib/profile.
  */
 "use client";
@@ -7,6 +8,7 @@
 import { useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { getFullName, updateFullName } from "@/lib/profile";
+import ChangePin from "./ChangePin";
 
 type Props = {
   user: User;
@@ -147,6 +149,7 @@ export default function ParentProfile({ user, onUserUpdated, onBack }: Props) {
           </button>
         </div>
       </div>
+      <ChangePin />
     </section>
   );
 }
