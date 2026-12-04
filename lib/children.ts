@@ -72,6 +72,15 @@ export function setVoiceEnabled(childId: string, enabled: boolean) {
     .single(); // 5. as one object instead of a list (we expect exactly one row)
 }
 
+export function setGrade(childId: string, grade: number) {
+  return supabase
+    .from("children")
+    .update({ grade })
+    .eq("id", childId)
+    .select(CHILD_COLUMNS)
+    .single();
+}
+
 /** Works out age in whole years from a "YYYY-MM-DD" date of birth.
  * Age is never stored, so it's always correct.
  */

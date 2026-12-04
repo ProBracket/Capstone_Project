@@ -1,5 +1,13 @@
 import { supabaseAI } from "@/lib/supabase-ai";
 
+export async function deleteAIProfile(childId: string) {
+  return await supabaseAI
+    .from("ai_profiles")
+    .delete()
+    .eq("child_id", childId)
+    .select();
+}
+
 export async function createAIProfile(
   childId: string,
   childName: string,

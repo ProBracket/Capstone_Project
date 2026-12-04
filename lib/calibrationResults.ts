@@ -5,7 +5,7 @@
 
 import { getChild } from "@/lib/children";
 
-import { createAIProfile, getAIProfile } from "@/lib/ai-profiles";
+import { createAIProfile, getAIProfile, deleteAIProfile } from "@/lib/ai-profiles";
 
 
 export const CALIBRATION_SUBJECTS = ["math", "science", "literature"] as const;
@@ -64,6 +64,22 @@ export async function getCalibrationResults(
     };
   } catch {
     return null;
+  }
+}
+
+export async function resetCalibration(
+  childId: string 
+): Promise<{ error: string | null }> {
+  try {
+    const { data, error } = await deleteAIProfile(childId);
+    if (error || !data || data.length === 0) {
+      return { error: "Could not reset the calibration. Please try again."};
+    }
+    
+    localStorage.removeItem(storageKey(childId));
+    return { error: null };
+  } catch {
+    return { error: "Could not reset the calibration. Please try again." };
   }
 }
 
