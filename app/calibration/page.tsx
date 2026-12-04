@@ -18,42 +18,16 @@ import {
   LOWEST_GRADE,
   shuffleQuestions,
   startingGrade,
-  type GradeQuestions,
   type LadderMemory,
 } from "@/lib/calibration";
 
-import mathQuestions from "@/lib/calibration/math.json";
-import scienceQuestions from "@/lib/calibration/science.json";
-import literatureQuestions from "@/lib/calibration/literature.json";
+import { getQuestionList } from "@/lib/calibrationQuestions";
 
 import type { Question } from "@/lib/calibration";
 
 import { supabase } from "@/lib/supabase";
 // line icons (same icon set as the rest of the app)
 import { ArrowRight, BookOpen, Calculator, FlaskConical, Sprout } from "lucide-react";
-
-/** Gets one list of questions from the JSON files, in their original order.
- * phase "primary" = the main questions, "secondChance" = the short retry.
- * Returns an empty list if that grade has no questions of that kind.
- */
-function getQuestionList(
-  subjectName: string,
-  grade: number,
-  phase: "primary" | "secondChance"
-): Question[] {
-  const questionData =
-    subjectName === "math"
-      ? mathQuestions
-      : subjectName === "science"
-      ? scienceQuestions
-      : literatureQuestions;
-
-  const gradeQuestions = questionData[
-    `grade${grade}` as keyof typeof questionData
-  ] as GradeQuestions;
-
-  return (gradeQuestions[phase] ?? []) as Question[];
-}
 
 export default function CalibrationPage({
   searchParams,

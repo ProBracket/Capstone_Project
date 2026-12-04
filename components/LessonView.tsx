@@ -5,6 +5,9 @@
  * 2. When a topic is clicked, asks /api/lesson to write a lesson.
  * 3. Shows the lesson as tidy sections and a summary, then a practice box
  *    where the child answers with Bud's Think First rules (LessonPractice).
+ * Each finished practice set is saved (lib/topicProgress.ts): topics that
+ * went well get a ✓, and the line above the topics counts toward the
+ * level-up test.
  * "Just practice" next to a topic skips the reading part and shows only
  * practice questions, with "More questions" for a new set.
  *
@@ -13,6 +16,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import ChildNavbar from "@/components/ChildNavbar";
 import LessonPractice from "@/components/LessonPractice";
 import { authHeaders } from "@/lib/authHeaders";
@@ -20,7 +24,12 @@ import { getActiveChildId } from "@/lib/activeChild";
 import type { Lesson } from "@/lib/lessonGenerator";
 import { getTopicsForSubject } from "@/lib/lessons";
 import type { Topic } from "@/lib/problemGenerator";
-import type { Problem } from "@/lib/tutor";
+import type { Problem, ProblemResult } from "@/lib/tutor";
+import {
+  getLevelUpStatus,
+  saveTopicProgress,
+  type LevelUpStatus,
+} from "@/lib/topicProgress";
 
 // The subject's colours. Written out in full in each page (e.g.
 // "text-amber-700") because Tailwind only includes classes it can find
@@ -43,6 +52,12 @@ export default function LessonView({ subject, title, emoji, colours }: LessonVie
   const [topics, setTopics] = useState<Topic[]>([]);
   // The curriculum grade (4 to 9) the topics belong to.
   const [grade, setGrade] = useState<number | null>(null);
+  // The child's level in this subject (3 = below Grade 4, up to 9).
+  const [level, setLevel] = useState<number | null>(null);
+  // The ✓ topics and whether the level-up test is unlocked (null until loaded,
+  // or if it couldn't be loaded: the page still works, just without ticks).
+  const [status, setStatus] = useState<LevelUpStatus | null>(null);
+  const doneTopics = status?.doneTopics ?? [];
   const [loadingTopics, setLoadingTopics] = useState(true);
   // true if the child's level couldn't be read (no AI profile yet, which
   // means calibration isn't finished, or the database couldn't be reached).
@@ -73,6 +88,22 @@ export default function LessonView({ subject, title, emoji, colours }: LessonVie
         const result = await getTopicsForSubject(activeChild, subject);
         setTopics(result.topics);
         setGrade(result.frameworkGrade);
+        setLevel(result.level);
+
+        // Which topics already have a ✓, and is the test unlocked?
+        try {
+          setStatus(
+            await getLevelUpStatus(
+              activeChild,
+              subject,
+              result.level,
+              result.frameworkGrade,
+              result.topics.map((topic) => topic.topic)
+            )
+          );
+        } catch (statusError) {
+          console.error("Could not load topic progress:", statusError);
+        }
       } catch (loadError) {
         console.error("Could not load lesson topics:", loadError);
         setTopicsFailed(true);
@@ -127,6 +158,47 @@ export default function LessonView({ subject, title, emoji, colours }: LessonVie
     setError("");
   }
 
+  /** Runs when the child finishes a set of practice questions: saves how it
+   * went, and adds a ✓ to the topic if it went well. */
+  async function handlePracticeFinished(results: ProblemResult[]) {
+    if (
+      !childId ||
+      grade === null ||
+      level === null ||
+      selectedTopic === null ||
+      results.length === 0
+    ) {
+      return;
+    }
+
+    const { error } = await saveTopicProgress(
+      childId,
+      subject,
+      grade,
+      selectedTopic.topic,
+      results
+    );
+    if (error) {
+      console.error("Could not save topic progress:", error);
+      return;
+    }
+
+    // Work the ✓ topics and the unlock out again, with the new set included.
+    try {
+      setStatus(
+        await getLevelUpStatus(
+          childId,
+          subject,
+          level,
+          grade,
+          topics.map((topic) => topic.topic)
+        )
+      );
+    } catch (statusError) {
+      console.error("Could not load topic progress:", statusError);
+    }
+  }
+
   return (
     <>
       <ChildNavbar />
@@ -148,6 +220,30 @@ export default function LessonView({ subject, title, emoji, colours }: LessonVie
           {!loadingTopics && childId && selectedTopic === null && (
             <>
               <h2 className="mb-4 text-2xl font-semibold text-gray-800">Choose a topic</h2>
+              {status !== null && (
+                <div className="mb-4 rounded-xl bg-white p-4 text-gray-800 shadow">
+                  <p>
+                    ✓ {status.doneCount} of {topics.length} topics done well.{" "}
+                    {status.testGrade === null
+                      ? "You're at the top level! 🌟"
+                      : status.unlocked
+                        ? `You've unlocked the Grade ${status.testGrade} test!`
+                        : status.setsNeededAfterFail > 0
+                          ? `Practise ${status.setsNeededAfterFail} more ${
+                              status.setsNeededAfterFail === 1 ? "set" : "sets"
+                            } well to try the Grade ${status.testGrade} test again.`
+                          : `${status.needed - status.doneCount} more to unlock the Grade ${status.testGrade} test.`}
+                  </p>
+                  {status.unlocked && (
+                    <Link
+                      href={`/child/learning/level-up?subject=${subject}`}
+                      className="mt-3 inline-block rounded-full bg-gray-800 px-5 py-2 font-semibold text-white hover:bg-gray-700"
+                    >
+                      🌟 Take the Grade {status.testGrade} test
+                    </Link>
+                  )}
+                </div>
+              )}
               {topicsFailed && (
                 <p className="text-gray-700">
                   We couldn&apos;t find this learner&apos;s level. If they haven&apos;t taken the
@@ -163,6 +259,11 @@ export default function LessonView({ subject, title, emoji, colours }: LessonVie
                       className={`flex-1 rounded-xl bg-white p-4 text-left text-lg text-gray-800 shadow ${colours.hover}`}
                     >
                       {topic.topic}
+                      {doneTopics.includes(topic.topic) && (
+                        <span className="ml-2 text-green-600" aria-label="done well">
+                          ✓
+                        </span>
+                      )}
                     </button>
                     <button
                       type="button"
@@ -214,7 +315,7 @@ export default function LessonView({ subject, title, emoji, colours }: LessonVie
                   <h2 className={`mb-2 text-3xl font-bold ${colours.heading}`}>
                     ✏️ Practice: {selectedTopic.topic}
                   </h2>
-                  <LessonPractice key={round} problems={practice} />
+                  <LessonPractice key={round} problems={practice} onFinished={handlePracticeFinished} />
                   <button
                     type="button"
                     onClick={() => openTopic(selectedTopic, "practice")}
@@ -247,7 +348,11 @@ export default function LessonView({ subject, title, emoji, colours }: LessonVie
 
                   {lesson.problems.length > 0 ? (
                     // key = a new practice box (fresh memory) for each lesson.
-                    <LessonPractice key={lesson.title} problems={lesson.problems} />
+                    <LessonPractice
+                      key={lesson.title}
+                      problems={lesson.problems}
+                      onFinished={handlePracticeFinished}
+                    />
                   ) : (
                     <p className="mt-6 text-gray-700">
                       No practice questions this time. Try another topic, or chat with Bud!
