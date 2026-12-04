@@ -14,6 +14,7 @@ import {
   getOpeningReply,
   TUTOR_NAME,
   type Problem,
+  type ProblemResult,
   type TutorState,
 } from "@/lib/tutor";
 
@@ -25,9 +26,11 @@ type PracticeMessage = {
 
 type LessonPracticeProps = {
   problems: Problem[]; // the lesson's practice problems (at least 1)
+  // Called once, when the last problem is done, with how each one went.
+  onFinished?: (results: ProblemResult[]) => void;
 };
 
-export default function LessonPractice({ problems }: LessonPracticeProps) {
+export default function LessonPractice({ problems, onFinished }: LessonPracticeProps) {
   // Bud's opening message and memory for these problems. useState(() => ...)
   // runs getOpeningReply only once, when the box first appears.
   const [tutorState, setTutorState] = useState<TutorState>(
@@ -66,6 +69,12 @@ export default function LessonPractice({ problems }: LessonPracticeProps) {
       )
     );
     setTutorState(reply.state);
+
+    // This answer finished the set → tell the page, so it can be saved.
+    // handleSend stops early once the set is finished, so this runs only once.
+    if (reply.state.finished) {
+      onFinished?.(reply.state.results);
+    }
     setDraft("");
   }
 

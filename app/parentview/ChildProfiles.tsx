@@ -11,10 +11,12 @@ import {
   getAge,
   gradeLabel,
   setVoiceEnabled,
+  setGrade as saveChildGrade, // renamed: the Add Child form has its own setGrade
   type Child,
 } from "@/lib/children";
 import { getChildrenWithPin, removeChildPin, setChildPin } from "@/lib/childPin";
 import { pictureById } from "@/lib/pinPictures";
+import { resetCalibration } from "@/lib/calibrationResults"; 
 import PicturePinSetup from "./PicturePinSetup";
 
 // 0 = Kindergarten, then grades 1–12
@@ -59,6 +61,12 @@ export default function ChildProfiles({
   const [pinSaving, setPinSaving] = useState(false);
   const [lockError, setLockError] = useState("");
   const [lockMessage, setLockMessage] = useState("");
+  const [gradeChildId, setGradeChildId] = useState<string | null>(null);
+  const [gradeDraft, setGradeDraft] = useState("");
+  const [redoChildId, setRedoChildId] = useState<string | null>(null);
+  const [levelSaving, setLevelSaving] = useState(false);
+  const [levelError, setLevelError] = useState("");
+  const [levelMessage, setLevelMessage] = useState("");
 
   useEffect(() => {
     getChildrenWithPin().then(({ data, error }) => {
@@ -180,6 +188,53 @@ export default function ChildProfiles({
     onUpdated(data);
   }
 
+  async function handleSaveGrade(child: Child) {
+    setLevelError("");
+    setLevelMessage("");
+
+    if (gradeDraft === "" || Number(gradeDraft) === child.grade) {
+      setGradeChildId(null);
+      return;
+    }
+
+    setLevelSaving(true);
+    const { data, error } = await saveChildGrade(child.id, Number(gradeDraft));
+    setLevelSaving(false);
+
+    if (error) {
+      setLevelError(
+        error.code === "42501" || error.code === "PGRST116"
+          ? "Your parent session was locked. Go back home and enter your PIN again."
+          : error.message
+      );
+      return;
+    }
+
+    onUpdated(data);
+    setGradeChildId(null);
+    setLevelMessage(
+      `${child.name} is now in ${gradeLabel(data.grade)}. Their learning levels haven't changed. ` +
+        `Use "Redo calibration" if you want them to take the test again.`
+    );
+  }
+
+  async function handleRedoCalibration(child: Child) {
+    setLevelError("");
+    setLevelMessage("");
+
+    setLevelSaving(true);
+    const { error } = await resetCalibration(child.id);
+    setLevelSaving(false);
+
+    if (error) {
+      setLevelError(error);
+      return;
+    }
+    
+    setRedoChildId(null);
+    setLevelMessage(`${child.name} will take the calibration test next time they open the app.`);
+  }
+
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-6">
       <h2 className="text-xl font-semibold">Child Profiles</h2>
@@ -206,6 +261,18 @@ export default function ChildProfiles({
           {lockMessage && (
             <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-700">
               {lockMessage}
+            </p>
+          )}
+
+          {/* Grade and calibration banners */}
+          {levelError && (
+            <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">
+              {levelError}
+            </p>
+          )}
+          {levelMessage && (
+            <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-700">
+              {levelMessage}
             </p>
           )}
 
@@ -262,6 +329,32 @@ export default function ChildProfiles({
                         )}
                       </>
                     )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGradeChildId(child.id);
+                        setGradeDraft(String(child.grade));
+                        setRedoChildId(null);
+                        setLevelError("");
+                        setLevelMessage("");
+                      }}
+                      className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50"
+                    >
+                      Edit grade
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRedoChildId(child.id);
+                        setGradeChildId(null);
+                        setLevelError("");
+                        setLevelMessage("");
+                      }}
+                      className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50"
+                    >
+                      Redo calibration
+                    </button>
                   </div>
                 </div>
 
@@ -272,6 +365,70 @@ export default function ChildProfiles({
                     onDone={handlePinDone}
                     onCancel={() => setPinChild(null)}
                   />
+                )}
+
+                {/* Grade picker (opened by "Edit grade") */}
+                {gradeChildId === child.id && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
+                    <label htmlFor={`grade-${child.id}`} className="text-sm font-medium">
+                      School grade
+                    </label>
+                    <select
+                      id={`grade-${child.id}`}
+                      value={gradeDraft}
+                      onChange={(e) => setGradeDraft(e.target.value)}
+                      className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                    >
+                      {GRADES.map((g) => (
+                        <option key={g} value={g}>
+                          {gradeLabel(g)}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => handleSaveGrade(child)}
+                      disabled={levelSaving}
+                      className="rounded-md bg-slate-800 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+                    >
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setGradeChildId(null)}
+                      className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+
+                {/* "Are you sure?" for Redo calibration */}
+                {redoChildId === child.id && (
+                  <div className="mt-3 border-t border-slate-200 pt-3 text-sm">
+                    <p>
+                      This clears {child.name}&apos;s math, science and literature levels.
+                      They&apos;ll take the calibration test again (starting at{" "}
+                      {gradeLabel(child.grade)}) the next time they open the app.
+                    </p>
+                    <div className="mt-2 flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleRedoCalibration(child)}
+                        disabled={levelSaving}
+                        className="rounded-md bg-red-600 px-3 py-1.5 text-white disabled:opacity-50"
+                      >
+                        Yes, redo it
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRedoChildId(null)}
+                        className="rounded-md border border-slate-300 bg-white px-3 py-1.5 hover:bg-slate-50"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
                 )}
               </div>
             );
