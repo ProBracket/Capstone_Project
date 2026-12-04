@@ -218,3 +218,27 @@ export async function generateLesson(
     return null;
   }
 }
+
+/** Practice only, no reading part: up to 3 problems on this topic.
+ * The outcomes are picked in a random order, so "More questions" gives a
+ * different set. Returns [] if every problem failed its checks. Never throws.
+ */
+export async function generatePractice(
+  openai: OpenAI,
+  subject: Problem["subject"],
+  grade: number,
+  topic: Topic
+): Promise<Problem[]> {
+  try {
+    // Copy first: .sort() changes the list it's called on, and topic.outcomes
+    // belongs to LESSON_FRAMEWORK, which every lesson shares.
+    const outcomes = [...topic.outcomes].sort(() => Math.random() - 0.5).slice(0, 3);
+    const problems = await Promise.all(
+      outcomes.map((outcome) => practiceProblem(openai, subject, grade, topic, outcome))
+    );
+    return problems.filter((problem): problem is Problem => problem !== null);
+  } catch (error) {
+    console.error("Practice generation failed:", subject, error);
+    return [];
+  }
+}

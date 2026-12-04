@@ -5,6 +5,8 @@
  * 2. When a topic is clicked, asks /api/lesson to write a lesson.
  * 3. Shows the lesson as tidy sections and a summary, then a practice box
  *    where the child answers with Bud's Think First rules (LessonPractice).
+ * "Just practice" next to a topic skips the reading part and shows only
+ * practice questions, with "More questions" for a new set.
  *
  * Each subject page passes only its subject, title, emoji and colours.
  */
@@ -52,6 +54,12 @@ export default function LessonView({ subject, title, emoji, colours }: LessonVie
   const [writingLesson, setWritingLesson] = useState(false);
   const [error, setError] = useState("");
 
+  // "lesson" = reading + practice, "practice" = questions only.
+  const [mode, setMode] = useState<"lesson" | "practice">("lesson");
+  const [practice, setPractice] = useState<Problem[] | null>(null);
+  // Goes up on every new set of questions, so LessonPractice starts fresh.
+  const [round, setRound] = useState(0);
+
   // Load the topics once, when the page opens.
   useEffect(() => {
     async function loadTopics() {
@@ -74,13 +82,16 @@ export default function LessonView({ subject, title, emoji, colours }: LessonVie
     loadTopics();
   }, [subject]);
 
-  /** Runs when a topic is clicked: asks the server to write its lesson. */
-  async function openTopic(topic: Topic) {
+  /** Runs when a topic (or "Just practice") is clicked: asks the server to
+   * write the lesson, or only the practice questions. */
+  async function openTopic(topic: Topic, newMode: "lesson" | "practice") {
     if (grade === null) {
       return;
     }
     setSelectedTopic(topic);
+    setMode(newMode);
     setLesson(null);
+    setPractice(null);
     setError("");
     setWritingLesson(true);
 
@@ -89,17 +100,20 @@ export default function LessonView({ subject, title, emoji, colours }: LessonVie
         method: "POST",
         headers: await authHeaders(), // includes the login token (lib/authHeaders.ts)
         // Only the topic's NAME is sent; the server looks the topic up itself.
-        body: JSON.stringify({ subject, grade, topicName: topic.topic }),
+        body: JSON.stringify({ subject, grade, topicName: topic.topic, mode: newMode }),
       });
       const result = await response.json();
       if (!response.ok) {
-        setError(result.error ?? "Something went wrong while writing this lesson.");
+        setError(result.error ?? "Something went wrong. Please try again.");
+      } else if (newMode === "practice") {
+        setPractice(result.problems as Problem[]);
+        setRound((r) => r + 1); // new key → LessonPractice starts fresh
       } else {
         setLesson(result as Lesson);
       }
     } catch (fetchError) {
       console.error(fetchError);
-      setError("Something went wrong while writing this lesson.");
+      setError("Something went wrong. Please try again.");
     } finally {
       setWritingLesson(false);
     }
@@ -109,6 +123,7 @@ export default function LessonView({ subject, title, emoji, colours }: LessonVie
   function closeTopic() {
     setSelectedTopic(null);
     setLesson(null);
+    setPractice(null);
     setError("");
   }
 
@@ -141,14 +156,22 @@ export default function LessonView({ subject, title, emoji, colours }: LessonVie
               )}
               <div className="grid gap-4">
                 {topics.map((topic) => (
-                  <button
-                    key={topic.topic}
-                    type="button"
-                    onClick={() => openTopic(topic)}
-                    className={`rounded-xl bg-white p-4 text-left text-lg text-gray-800 shadow ${colours.hover}`}
-                  >
-                    {topic.topic}
-                  </button>
+                  <div key={topic.topic} className="flex items-stretch gap-3">
+                    <button
+                      type="button"
+                      onClick={() => openTopic(topic, "lesson")}
+                      className={`flex-1 rounded-xl bg-white p-4 text-left text-lg text-gray-800 shadow ${colours.hover}`}
+                    >
+                      {topic.topic}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openTopic(topic, "practice")}
+                      className={`rounded-xl bg-white px-4 text-sm font-semibold text-gray-700 shadow ${colours.hover}`}
+                    >
+                      ✏️ Just practice
+                    </button>
+                  </div>
                 ))}
               </div>
             </>
@@ -167,7 +190,8 @@ export default function LessonView({ subject, title, emoji, colours }: LessonVie
 
               {writingLesson && (
                 <div className="rounded-xl bg-white p-6 text-gray-700 shadow">
-                  🌱 Bud is writing your lesson on <strong>{selectedTopic.topic}</strong>...
+                  🌱 Bud is {mode === "practice" ? "picking questions" : "writing your lesson"} on{" "}
+                  <strong>{selectedTopic.topic}</strong>...
                 </div>
               )}
 
@@ -176,12 +200,30 @@ export default function LessonView({ subject, title, emoji, colours }: LessonVie
                   <p className="text-gray-800">{error}</p>
                   <button
                     type="button"
-                    onClick={() => openTopic(selectedTopic)}
+                    onClick={() => openTopic(selectedTopic, mode)}
                     className="mt-4 rounded-full bg-gray-800 px-5 py-2 font-semibold text-white"
                   >
                     Try again
                   </button>
                 </div>
+              )}
+
+              {/* 3b. Practice only ("Just practice"). */}
+              {practice !== null && (
+                <article>
+                  <h2 className={`mb-2 text-3xl font-bold ${colours.heading}`}>
+                    ✏️ Practice: {selectedTopic.topic}
+                  </h2>
+                  <LessonPractice key={round} problems={practice} />
+                  <button
+                    type="button"
+                    onClick={() => openTopic(selectedTopic, "practice")}
+                    disabled={writingLesson}
+                    className="mt-4 rounded-full bg-gray-800 px-5 py-2 font-semibold text-white disabled:opacity-50"
+                  >
+                    More questions
+                  </button>
+                </article>
               )}
 
               {/* 3. The lesson: sections, summary, then practice. */}
