@@ -83,34 +83,33 @@ export async function POST(request: Request) {
       return Response.json({ error: "No child is picked on this device." }, { status: 403 });
     }
 
-    // 2. The chat must belong to that child.
-    const { data: chat } = await db
-      .from("conversations")
-      .select("child_id")
-      .eq("id", parsed.conversationId)
-      .maybeSingle();
+    // 2-4 run at the same time (they don't depend on each other), so the
+    // voice starts sooner. Nothing is spoken unless checks 2 and 3 pass.
+    const [{ data: chat }, { data: saved }, { data: child }] = await Promise.all([
+      // 2. The chat must belong to that child.
+      db.from("conversations")
+        .select("child_id")
+        .eq("id", parsed.conversationId)
+        .maybeSingle(),
+      // 3. The text must be one of Bud's saved replies in that chat.
+      db.from("conversation_messages")
+        .select("id")
+        .eq("conversation_id", parsed.conversationId)
+        .eq("role", "assistant")
+        .eq("content", parsed.text)
+        .limit(1),
+      // 4. Which Bud did the child pick? (Settings page)
+      db.from("children")
+        .select("bud_character")
+        .eq("id", childId)
+        .maybeSingle(),
+    ]);
     if (!chat || chat.child_id !== childId) {
       return Response.json({ error: "Chat not found." }, { status: 404 });
     }
-
-    // 3. The text must be one of Bud's saved replies in that chat.
-    const { data: saved } = await db
-      .from("conversation_messages")
-      .select("id")
-      .eq("conversation_id", parsed.conversationId)
-      .eq("role", "assistant")
-      .eq("content", parsed.text)
-      .limit(1);
     if (!saved || saved.length === 0) {
       return Response.json({ error: "Only Bud's saved replies can be read aloud." }, { status: 404 });
     }
-
-    // 4. Which Bud did the child pick? (Settings page)
-    const { data: child } = await db
-      .from("children")
-      .select("bud_character")
-      .eq("id", childId)
-      .maybeSingle();
     const bud = BUDS[isBudId(child?.bud_character) ? child.bud_character : DEFAULT_BUD];
 
     // 5. Make the speech.
@@ -123,8 +122,9 @@ export async function POST(request: Request) {
       response_format: "mp3",
     });
 
-    const audio = await speech.arrayBuffer();
-    return new Response(audio, {
+    // Passed straight through as OpenAI makes it, instead of waiting for the
+    // whole mp3 first.
+    return new Response(speech.body, {
       headers: {
         "Content-Type": "audio/mpeg",
         // Only this browser may keep it; never shared caches.

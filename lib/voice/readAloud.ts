@@ -88,20 +88,31 @@ function playClip(url: string): Promise<boolean> {
 /** Reads one of Bud's replies out loud. Resolves when Bud stops talking.
  * conversationId is null for replies that were never saved (e.g. an error
  * message): those always use the browser voice.
+ * onStart runs once, right when Bud starts talking (the chat page shows the
+ * reply's text at that moment, so the words and the voice appear together).
  */
 export async function readAloud(
   conversationId: string | null,
   text: string,
-  bud: BudId
+  bud: BudId,
+  onStart?: () => void
 ): Promise<void> {
   stopReading();
   const myTurn = turn;
+  let started = false;
+  const start = () => {
+    if (started) return;
+    started = true;
+    onStart?.();
+  };
 
   const url = conversationId ? await fetchClip(conversationId, text, bud) : null;
   if (myTurn !== turn) return; // the child tapped stop or another reply meanwhile
-  if (url && (await playClip(url))) {
-    return;
+  if (url) {
+    start();
+    if (await playClip(url)) return;
   }
   if (myTurn !== turn) return;
+  start();
   await speakWithBrowser(text, bud);
 }

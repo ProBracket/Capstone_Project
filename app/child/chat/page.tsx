@@ -28,6 +28,8 @@ const SUGGESTIONS = [
 
 const MAX_MESSAGE_LENGTH = 300;
 const OOPS_REPLY = "Oops, I couldn't answer that Can you try again?";
+// Longest wait for Bud's voice before the reply's text shows without it.
+const VOICE_WAIT_MS = 5000;
 
 function chatDate(isoDate: string): string {
   return new Date(isoDate).toLocaleDateString(undefined, {
@@ -195,16 +197,31 @@ export default function ChatPage() {
       // Offline or the server failed: show OOPS_REPLY.
     }
 
-    setMessages((previous) => previous.concat({ role: "assistant", text: reply }));
-    setThinking(false);
-    inputRef.current?.focus();
+    const showReply = () => {
+      setMessages((previous) => previous.concat({ role: "assistant", text: reply }));
+      setThinking(false);
+      inputRef.current?.focus();
+    };
 
-    // Voice on: Bud says the reply out loud once, straight away. There's no
-    // replay button; switching Voice off stops Bud mid-sentence.
-    // (conversationId null = an error reply that wasn't saved: browser voice.)
-    if (voiceOn) {
-      readAloud(savedIn, reply, bud);
+    if (!voiceOn) {
+      showReply();
+      return;
     }
+
+    // Voice on: Bud says the reply out loud once. The "thinking" bubble stays
+    // until Bud starts talking, then the text appears at the same moment.
+    // If the voice is slow or fails, the text shows anyway after VOICE_WAIT_MS.
+    // There's no replay button; switching Voice off stops Bud mid-sentence.
+    // (conversationId null = an error reply that wasn't saved: browser voice.)
+    let shown = false;
+    const showOnce = () => {
+      if (shown) return;
+      shown = true;
+      clearTimeout(timer);
+      showReply();
+    };
+    const timer = setTimeout(showOnce, VOICE_WAIT_MS);
+    readAloud(savedIn, reply, bud, showOnce).finally(showOnce);
   }
 
   useEffect(() => {
