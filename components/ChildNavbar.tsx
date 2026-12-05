@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, House, MessageCircle, Sprout, Users } from "lucide-react";
+import { BookOpen, House, MessageCircle, Settings, Sprout, Users } from "lucide-react";
 import { clearActiveChild } from "@/lib/childPin";
 
 // The child area's pages. "exact" means the link is only highlighted on that
@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/child", label: "My Home", Icon: House, exact: true },
   { href: "/child/chat", label: "Chat with Bud", Icon: MessageCircle },
   { href: "/child/learning", label: "Learning", Icon: BookOpen },
+  { href: "/child/settings", label: "Settings", Icon: Settings },
 ];
 
 export default function ChildNavbar() {

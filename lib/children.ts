@@ -3,6 +3,7 @@
  * security), so these functions never need to pass a parent id.
  */
 import { supabase } from "@/lib/supabase";
+import type { BudId } from "@/lib/buds";
 
 /** One child profile, as stored in the children table. */
 export type Child = {
@@ -14,6 +15,10 @@ export type Child = {
   // true  = the child may talk to Bud using the microphone
   // false = the child can only type (this is the default for new children)
   voice_enabled: boolean;
+  // The child's own choices (Settings page). The child can change these
+  // themselves, through setMyBudSettings below.
+  bud_character: BudId; // which Bud they talk to (lib/buds.ts)
+  bud_voice_on: boolean; // true = Bud reads every reply out loud
 };
 
 // Which columns to ask Supabase for whenever we load a child.
@@ -21,7 +26,7 @@ export type Child = {
 // the Child type above: every field there must be listed here too, or its
 // value will silently be undefined.
 // Every function below uses this one list, so a new column only needs adding once.
-const CHILD_COLUMNS = "id, name, date_of_birth, grade, voice_enabled";
+const CHILD_COLUMNS = "id, name, date_of_birth, grade, voice_enabled, bud_character, bud_voice_on";
 
 /** Gets the logged-in parent's children, in the order they were added. Returns { data, error }. */
 export function getChildren() {
@@ -70,6 +75,20 @@ export function setVoiceEnabled(childId: string, enabled: boolean) {
     //                       Without this line, it would update EVERY child the parent has.
     .select(CHILD_COLUMNS) // 4. send back the updated row, so the screen shows what was really saved
     .single(); // 5. as one object instead of a list (we expect exactly one row)
+}
+
+/** Saves the child's own Bud settings: which Bud, and whether Bud talks.
+ *
+ * Children can't edit their profile row (only an unlocked parent can), so
+ * this calls the database function set_my_bud_settings. It changes ONLY these
+ * two settings, and ONLY for the child picked on this device.
+ * Returns { error }.
+ */
+export function setMyBudSettings(bud: BudId, voiceOn: boolean) {
+  return supabase.rpc("set_my_bud_settings", {
+    p_bud_character: bud,
+    p_bud_voice_on: voiceOn,
+  });
 }
 
 export function setGrade(childId: string, grade: number) {
