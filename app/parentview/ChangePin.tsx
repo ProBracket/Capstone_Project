@@ -7,6 +7,7 @@
 
 import { useState } from "react";
 import { changeParentPin } from "@/lib/pin";
+import { ui } from "@/lib/ui";
 
 // Only digits, at most 4 (the inputs ignore anything else)
 function digitsOnly(value: string): string {
@@ -74,17 +75,17 @@ export default function ChangePin() {
 
   // Same look for all three PIN boxes
   const inputClass =
-    "w-full rounded-md border border-slate-300 px-3 py-2 tracking-[0.5em] focus:border-slate-500 focus:outline-none";
+    "w-full rounded-xl border border-border px-3 py-2 tracking-[0.5em] focus:border-primary focus:outline-none";
 
   return (
-    <div className="mt-6 border-t border-slate-200 pt-6">
+    <div className="mt-6 border-t border-border pt-6">
       <h3 className="font-semibold">Parent PIN</h3>
-      <p className="mt-1 text-sm text-slate-500">
+      <p className="mt-1 text-sm text-muted">
         The 4-digit PIN that opens this dashboard.
       </p>
 
       {message && (
-        <p role="status" className="mt-4 rounded-md bg-green-50 p-3 text-sm text-green-700">
+        <p role="status" className="mt-4 rounded-xl bg-success-soft p-3 text-sm text-success">
           {message}
         </p>
       )}
@@ -96,20 +97,20 @@ export default function ChangePin() {
             setOpen(true);
             setMessage("");
           }}
-          className="mt-4 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50"
+          className={`${ui.button.smallSecondary} mt-4`}
         >
           Change PIN
         </button>
       ) : (
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           {error && (
-            <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">
+            <p role="alert" className="rounded-2xl bg-danger-soft p-3 font-semibold text-danger">
               {error}
             </p>
           )}
 
           <div>
-            <label htmlFor="current-pin" className="mb-1 block text-sm font-medium">
+            <label htmlFor="current-pin" className="mb-1 block font-bold">
               Current PIN
             </label>
             <input
@@ -125,7 +126,7 @@ export default function ChangePin() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="new-pin" className="mb-1 block text-sm font-medium">
+              <label htmlFor="new-pin" className="mb-1 block font-bold">
                 New PIN
               </label>
               <input
@@ -139,7 +140,7 @@ export default function ChangePin() {
               />
             </div>
             <div>
-              <label htmlFor="confirm-pin" className="mb-1 block text-sm font-medium">
+              <label htmlFor="confirm-pin" className="mb-1 block font-bold">
                 New PIN again
               </label>
               <input
@@ -158,7 +159,7 @@ export default function ChangePin() {
             <button
               type="submit"
               disabled={saving}
-              className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
+              className={ui.button.small}
             >
               {saving ? "Saving..." : "Save new PIN"}
             </button>
@@ -166,7 +167,7 @@ export default function ChangePin() {
               type="button"
               onClick={closeForm}
               disabled={saving}
-              className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50"
+              className={ui.button.smallSecondary}
             >
               Cancel
             </button>

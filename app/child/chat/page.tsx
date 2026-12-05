@@ -12,6 +12,7 @@ import { getChild, setMyBudSettings } from "@/lib/children";
 import { readAloud, stopReading } from "@/lib/voice/readAloud";
 import { BUDS, DEFAULT_BUD, type BudId } from "@/lib/buds";
 import { TUTOR_NAME } from "@/lib/tutor";
+import { ui } from "@/lib/ui";
 
 type ChatMessage = {
   role: "child" | "assistant";
@@ -216,23 +217,21 @@ export default function ChatPage() {
       <ChildNavbar/>
 
       <main className="ml-sidebar h-screen bg-background p-6 flex justify-center">
-        <div className="flex h-full w-full max-w-5xl overflow-hidden rounded-card border border-border bg-surface shadow-raised">
+        <div className={`${ui.card} flex h-full w-full max-w-5xl overflow-hidden`}>
 
-          <aside className="flex w-60 shrink-0 flex-col border-r border-border">
-            <div className="border-b border-border p-4">
+          <aside className="flex w-60 shrink-0 flex-col border-r-2 border-border">
+            <div className="border-b-2 border-border p-4">
               <button
                 type="button"
                 onClick={startNewChat}
                 disabled={thinking}
-                className="w-full rounded-full bg-primary px-4 py-2 font-semibold text-on-primary transition hover:bg-primary-hover disabled:opacity-50"
+                className={`${ui.button.small} w-full`}
                 >
                   + New Chat
                 </button>
             </div>
 
-            <h2 className="px-5 pt-4 text-xs font-semibold uppercase tracking-wide text-muted">
-              Your chats
-            </h2>
+            <h2 className="px-5 pt-4 text-lg font-bold text-foreground">Your chats</h2>
 
             <div className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
               {pastChats.length === 0 && (
@@ -246,11 +245,11 @@ export default function ChatPage() {
                 onClick={() => openChat(chat.id)}
                 disabled={thinking}
                 aria-current={chat.id === activeId ? "true" : undefined }
-                className={`rounded-xl px-3 py-2 text-left transition disabled:opacity-50 ${
-                  chat.id === activeId ? "bg-primary-soft" : "hover:bg-surface-muted"
+                className={`rounded-2xl border-2 px-3 py-2 text-left transition disabled:opacity-50 ${
+                  chat.id === activeId ? "border-primary bg-primary-soft" : "border-transparent hover:bg-surface-muted"
                 }`}
                 >
-                  <span className="block truncate font-medium text-foreground">
+                  <span className="block truncate font-bold text-foreground">
                     {chat.summary ?? "New Chat"}
                   </span>
                   <span className="block text-xs text-muted">{chatDate(chat.started_at)}</span>
@@ -260,12 +259,12 @@ export default function ChatPage() {
           </aside>
 
           <div className="flex min-w-0 flex-1 flex-col">
-            <header className="flex items-center gap-4 border-b border-border px-6 py-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft">
-                <BudAvatar bud={bud} size={34} />
+            <header className="flex items-center gap-4 border-b-2 border-border px-6 py-4">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft">
+                <BudAvatar bud={bud} size={38} />
                 </div>
                 <div>
-                  <h1 className="text-xl font-bold text-foreground">{BUDS[bud].name}</h1>
+                  <h1 className="font-display text-2xl font-bold text-foreground">{BUDS[bud].name}</h1>
                   <Link href="/child/settings" className="text-sm text-muted underline-offset-2 hover:text-primary hover:underline">
                     Change your Bud
                   </Link>
@@ -277,11 +276,11 @@ export default function ChatPage() {
                     role="switch"
                     aria-checked={voiceOn}
                     onClick={switchVoice}
-                    className="flex items-center gap-2 rounded-full border border-border bg-surface-muted py-1 pl-3 pr-1 text-sm font-semibold text-foreground transition hover:border-primary"
+                    className="flex items-center gap-2 rounded-2xl border-2 border-b-4 border-border border-b-edge bg-surface py-1 pl-3 pr-1 text-sm font-bold text-foreground transition hover:bg-surface-muted active:translate-y-0.5"
                   >
                     Voice
                     <span
-                      className={`rounded-full px-3 py-1 transition ${
+                      className={`rounded-xl px-3 py-1 transition ${
                         voiceOn ? "bg-primary text-on-primary" : "bg-surface text-muted"
                       }`}
                     >
@@ -299,10 +298,10 @@ export default function ChatPage() {
             <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-6 py-6">
               {messages.length === 0 && !loadingChat && (
                 <div className =" m-auto flex max-w-md flex-col items-center text-center">
-                  <div className="mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-primary-soft">
-                    <BudAvatar bud={bud} size={66} />
+                  <div className="mb-4 flex h-28 w-28 items-center justify-center rounded-full bg-primary-soft">
+                    <BudAvatar bud={bud} size={76} />
                   </div>
-                  <h2 className="text-2xl font-bold text-foreground">Hi! I&apos;m {TUTOR_NAME}</h2>
+                  <h2 className="font-display text-3xl font-bold text-foreground">Hi! I&apos;m {TUTOR_NAME}</h2>
                   <p className="mt-2 text-lg text-muted">
                     Ask me anything. I&apos;ll help you think it through!
                   </p>
@@ -312,7 +311,7 @@ export default function ChatPage() {
                       key={text}
                       type="button"
                       onClick={() => pickSuggestion(text)}
-                      className="rounded-full border border-border bg-surface px-4 py-2 text-sm text-foreground transition hover:border-primary hover:bg-primary-soft"
+                      className="rounded-2xl border-2 border-b-4 border-border border-b-edge bg-surface px-4 py-2 font-bold text-foreground transition hover:border-primary hover:bg-primary-soft active:translate-y-0.5"
                       >
                         {text}
                       </button>
@@ -360,7 +359,7 @@ export default function ChatPage() {
                 <div ref={bottomRef} />
             </div>
 
-            <form onSubmit={handleSend} className="flex gap-3 border-t border-border bg-surface px-6 py-4">
+            <form onSubmit={handleSend} className="flex gap-3 border-t-2 border-border bg-surface px-6 py-4">
               {micAllowed && <MicButton onText={addSpokenText} disabled={thinking || loadingChat} />}
               <input
                 ref={inputRef}
@@ -369,12 +368,12 @@ export default function ChatPage() {
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder={`Ask ${TUTOR_NAME} anything...`}
                 maxLength={MAX_MESSAGE_LENGTH}
-                className="flex-1 rounded-full border border-border bg-background px-5 py-3 text-lg text-foreground placeholder:text-muted outline-none transition focus:border-primary"
+                className={`${ui.input} flex-1`}
               />
               <button
                 type="submit"
                 disabled={thinking || loadingChat || draft.trim() === ""}
-                className="rounded-full bg-primary px-6 py-3 font-semibold text-on-primary transition hover:bg-primary-hover disabled:opacity-50"
+                className={ui.button.primary}
                 >
                   Send
                 </button>

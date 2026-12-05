@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Trophy">
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <!-- handles: dark outline, then yellow inside -->
+    <path d="M118 96 H82 C64 96 58 112 62 130 C70 166 100 186 128 188" fill="none" stroke="#2B2D42" stroke-width="34"/>
+    <path d="M282 96 H318 C336 96 342 112 338 130 C330 166 300 186 272 188" fill="none" stroke="#2B2D42" stroke-width="34"/>
+    <path d="M118 96 H82 C64 96 58 112 62 130 C70 166 100 186 128 188" fill="none" stroke="#FFD54F" stroke-width="14"/>
+    <path d="M282 96 H318 C336 96 342 112 338 130 C330 166 300 186 272 188" fill="none" stroke="#FFD54F" stroke-width="14"/>
+    <!-- stem -->
+    <rect x="178" y="226" width="44" height="56" fill="#F4B63F" stroke="#2B2D42" stroke-width="12"/>
+    <!-- cup -->
+    <path d="M110 74 H290 V140 C290 202 250 238 200 238 C150 238 110 202 110 140 Z" fill="#FFD54F" stroke="#2B2D42" stroke-width="12"/>
+    <!-- rim -->
+    <rect x="98" y="56" width="204" height="30" rx="15" fill="#FFD54F" stroke="#2B2D42" stroke-width="12"/>
+    <!-- shine -->
+    <rect x="132" y="100" width="22" height="78" rx="11" fill="#FFF1B8"/>
+    <!-- pink star -->
+    <polygon points="200.0,116.0 208.8,137.9 232.3,139.5 214.3,154.6 220.0,177.5 200.0,165.0 180.0,177.5 185.7,154.6 167.7,139.5 191.2,137.9" fill="#FF8FC7" stroke="#2B2D42" stroke-width="9"/>
+    <!-- base -->
+    <rect x="118" y="276" width="164" height="70" rx="14" fill="#4DD0C4" stroke="#2B2D42" stroke-width="12"/>
+    <rect x="132" y="288" width="40" height="12" rx="6" fill="#A6EDE6"/>
+    <!-- name plate -->
+    <rect x="166" y="296" width="96" height="34" rx="6" fill="#FFF6DC" stroke="#2B2D42" stroke-width="8"/>
+    <path d="M182 308 H246 M182 319 H230" stroke="#D9CBA3" stroke-width="5"/>
+  </g>
+</svg>

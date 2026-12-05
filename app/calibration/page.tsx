@@ -3,9 +3,11 @@
 
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { getChild } from "@/lib/children";
 import {
   CALIBRATION_SUBJECTS,
+  chooseCalibrationLater,
   saveCalibrationResults,
 } from "@/lib/calibrationResults";
 
@@ -27,7 +29,9 @@ import type { Question } from "@/lib/calibration";
 
 import { supabase } from "@/lib/supabase";
 // line icons (same icon set as the rest of the app)
-import { ArrowRight, BookOpen, Calculator, FlaskConical, Sprout } from "lucide-react";
+import { ArrowRight, Sprout } from "lucide-react";
+import { SUBJECT_LOOK } from "@/lib/subjects";
+import { ui } from "@/lib/ui";
 
 export default function CalibrationPage({
   searchParams,
@@ -40,6 +44,17 @@ export default function CalibrationPage({
   // null if the page was opened without one (e.g. for testing).
   const childIdParam = use(searchParams).childId;
   const childId = typeof childIdParam === "string" ? childIdParam : null;
+  const router = useRouter();
+
+  /** "Do it later": remember the choice, then go back to the child's home.
+   * The test waits for them in Learning → Challenge.
+   */
+  function doLater() {
+    if (childId !== null) {
+      chooseCalibrationLater(childId);
+    }
+    router.push("/child");
+  }
 
   // The child's school grade (from their profile), or null if unknown.
   const [schoolGrade, setSchoolGrade] = useState<number | null>(null);
@@ -283,69 +298,55 @@ const [completedSubjects, setCompletedSubjects] =
       <div className="mx-auto max-w-3xl">
 
         {/* ----- TEAL BANNER ----- */}
-        <section className="flex items-center gap-5 rounded-3xl border-b-8 border-teal-900 bg-primary px-8 py-6 text-white">
+        <section className="flex items-center gap-5 rounded-3xl border-b-8 border-primary-edge bg-primary px-8 py-6 text-white">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-primary">
             <Sprout aria-hidden="true" size={30} strokeWidth={2.25} />
           </span>
           <div>
-            <h1 className="text-3xl font-extrabold">Let&apos;s find your level!</h1>
+            <h1 className="font-display text-3xl font-bold">Let&apos;s find your level!</h1>
             <p className="mt-1 font-semibold text-teal-100">
               Answer a few questions in each subject. No pressure, just do your best.
             </p>
           </div>
+          <button
+            type="button"
+            onClick={doLater}
+            className="ml-auto shrink-0 rounded-2xl border-2 border-white/70 px-5 py-2 font-extrabold text-white transition hover:bg-white/15"
+          >
+            Do it later
+          </button>
         </section>
 
         {/* ----- SUBJECT BUTTONS (same colours as the home page tiles) ----- */}
         {/* The picked subject stays bright, the others fade a little.
             A small "Done" tag shows once a subject's level is found. */}
         <div className="mt-6 grid grid-cols-3 gap-4">
-          <button
-            type="button"
-            onClick={() => changeSubject("math")}
-            className={`flex items-center gap-3 rounded-2xl border-b-[6px] border-amber-500 bg-amber-300 p-4 text-lg font-extrabold text-amber-950 transition hover:-translate-y-1 ${
-              subject !== null && subject !== "math" ? "opacity-60" : ""
-            }`}
-          >
-            <Calculator aria-hidden="true" size={26} strokeWidth={2.25} />
-            Math
-            {results.math !== null && (
-              <span className="ml-auto rounded-full bg-white px-2 py-0.5 text-xs">Done</span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => changeSubject("science")}
-            className={`flex items-center gap-3 rounded-2xl border-b-[6px] border-sky-500 bg-sky-300 p-4 text-lg font-extrabold text-sky-950 transition hover:-translate-y-1 ${
-              subject !== null && subject !== "science" ? "opacity-60" : ""
-            }`}
-          >
-            <FlaskConical aria-hidden="true" size={26} strokeWidth={2.25} />
-            Science
-            {results.science !== null && (
-              <span className="ml-auto rounded-full bg-white px-2 py-0.5 text-xs">Done</span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => changeSubject("literature")}
-            className={`flex items-center gap-3 rounded-2xl border-b-[6px] border-pink-500 bg-pink-300 p-4 text-lg font-extrabold text-pink-950 transition hover:-translate-y-1 ${
-              subject !== null && subject !== "literature" ? "opacity-60" : ""
-            }`}
-          >
-            <BookOpen aria-hidden="true" size={26} strokeWidth={2.25} />
-            Literature
-            {results.literature !== null && (
-              <span className="ml-auto rounded-full bg-white px-2 py-0.5 text-xs">Done</span>
-            )}
-          </button>
+          {CALIBRATION_SUBJECTS.map((id) => {
+            const { title, Icon, tile } = SUBJECT_LOOK[id];
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => changeSubject(id)}
+                aria-pressed={subject === id}
+                className={`flex items-center gap-3 rounded-2xl border-b-[6px] p-4 text-lg font-extrabold transition hover:-translate-y-1 active:translate-y-0.5 ${tile} ${
+                  subject !== null && subject !== id ? "opacity-60" : ""
+                }`}
+              >
+                <Icon aria-hidden="true" size={26} strokeWidth={2.25} />
+                {title}
+                {results[id] !== null && (
+                  <span className="ml-auto rounded-full bg-white px-2 py-0.5 text-xs">Done</span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         {/* Before a subject is picked, only ask the child to pick one. */}
         {subject === null && (
-          <section className="mt-6 rounded-3xl border-2 border-b-8 border-border bg-surface p-8">
-            <h2 className="text-2xl font-extrabold">Pick a subject to start</h2>
+          <section className={`mt-6 ${ui.card} p-8`}>
+            <h2 className="text-2xl font-bold">Pick a subject to start</h2>
             <p className="mt-2 text-lg text-muted">
               {childLoading
                 ? "Loading your profile…"
@@ -357,7 +358,7 @@ const [completedSubjects, setCompletedSubjects] =
         {/* ----- QUESTION CARD ----- */}
         {/* The questions are hidden once this subject's level is found. */}
         {!finished && question && (
-          <section className="mt-6 rounded-3xl border-2 border-b-8 border-border bg-surface p-8">
+          <section className={`mt-6 ${ui.card} p-8`}>
             {/* grade + question number, and the subject on the right */}
             <div className="flex flex-wrap justify-between gap-2 font-bold text-muted">
               <span>
@@ -376,7 +377,7 @@ const [completedSubjects, setCompletedSubjects] =
               className="mt-3 h-3 rounded-full bg-surface-muted"
             >
               <div
-                className="h-3 rounded-full bg-amber-400"
+                className={`h-3 rounded-full ${subject === null ? "bg-primary" : SUBJECT_LOOK[subject as keyof typeof SUBJECT_LOOK].bar}`}
                 style={{ width: `${((currentQuestion + 1) / questions.length) * 100}%` }}
               />
             </div>
@@ -392,7 +393,7 @@ const [completedSubjects, setCompletedSubjects] =
             )}
 
             {/* the question */}
-            <h2 className="mt-6 text-2xl font-extrabold">{question.question}</h2>
+            <h2 className="mt-6 text-2xl font-bold">{question.question}</h2>
 
             {question.type === "multiple_choice" ? (
               // big answer tiles. Each is still a real radio button
@@ -401,10 +402,10 @@ const [completedSubjects, setCompletedSubjects] =
                 {Object.entries(question.choices ?? {}).map(([key, value]) => (
                   <label
                     key={key}
-                    className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-b-[5px] p-4 text-lg font-bold transition focus-within:ring-4 focus-within:ring-primary/30 ${
+                    className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-b-4 p-4 text-lg font-bold transition focus-within:ring-4 focus-within:ring-primary/30 ${
                       studentAnswer === key
                         ? "border-primary bg-primary-soft"
-                        : "border-border bg-surface hover:bg-surface-muted"
+                        : "border-border border-b-edge bg-surface hover:bg-surface-muted"
                     }`}
                   >
                     <input
@@ -437,7 +438,7 @@ const [completedSubjects, setCompletedSubjects] =
                 onChange={(e) => setStudentAnswer(e.target.value)}
                 placeholder="Enter your answer"
                 aria-label="Your answer"
-                className="mt-5 w-full rounded-2xl border-2 border-border bg-surface p-4 text-lg focus:border-primary focus:outline-none"
+                className={`${ui.input} mt-5`}
               />
             )}
 
@@ -447,7 +448,7 @@ const [completedSubjects, setCompletedSubjects] =
                 type="button"
                 onClick={nextQuestion}
                 disabled={!studentAnswer.trim()}
-                className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-teal-900 bg-primary px-7 py-3 text-lg font-extrabold text-on-primary transition hover:bg-primary-hover active:translate-y-1 active:border-b-0 disabled:cursor-not-allowed disabled:opacity-50"
+                className={ui.button.primary}
               >
                 Next question
                 <ArrowRight aria-hidden="true" size={20} strokeWidth={2.5} />
@@ -459,7 +460,7 @@ const [completedSubjects, setCompletedSubjects] =
         {/* ----- RESULT CARD ----- */}
         {/* The result for this subject, shown once its level is found. */}
         {finished && score && (
-          <section className="mt-6 rounded-3xl border-2 border-b-8 border-border bg-surface p-8 text-center">
+          <section className={`mt-6 ${ui.card} p-8 text-center`}>
             <p className="font-bold capitalize text-muted">{subject} result</p>
             <p className="text-6xl font-extrabold text-primary">
               {score.percentage.toFixed(1)}%
@@ -492,36 +493,26 @@ const [completedSubjects, setCompletedSubjects] =
 
         {/* ----- LEVELS SO FAR ----- */}
         {completedSubjects.length > 0 && (
-          <section className="mt-6 rounded-3xl border-2 border-b-8 border-border bg-surface p-8">
-            <h2 className="text-2xl font-extrabold">Your levels so far</h2>
+          <section className={`mt-6 ${ui.card} p-8`}>
+            <h2 className="text-2xl font-bold">Your levels so far</h2>
 
             {/* null = this subject hasn't been done yet, so show "-". */}
             <div className="mt-4 grid grid-cols-3 gap-3 text-center font-extrabold">
-              <p className="rounded-2xl border-b-[5px] border-amber-500 bg-amber-300 p-3 text-amber-950">
-                Math
-                <span className="block font-semibold">
-                  {results.math === null ? "-" : gradeLevelLabel(results.math)}
-                </span>
-              </p>
-              <p className="rounded-2xl border-b-[5px] border-sky-500 bg-sky-300 p-3 text-sky-950">
-                Science
-                <span className="block font-semibold">
-                  {results.science === null ? "-" : gradeLevelLabel(results.science)}
-                </span>
-              </p>
-              <p className="rounded-2xl border-b-[5px] border-pink-500 bg-pink-300 p-3 text-pink-950">
-                Literature
-                <span className="block font-semibold">
-                  {results.literature === null ? "-" : gradeLevelLabel(results.literature)}
-                </span>
-              </p>
+              {CALIBRATION_SUBJECTS.map((id) => (
+                <p key={id} className={`rounded-2xl border-b-[5px] p-3 ${SUBJECT_LOOK[id].tile}`}>
+                  {SUBJECT_LOOK[id].title}
+                  <span className="block font-semibold">
+                    {results[id] === null ? "-" : gradeLevelLabel(results[id])}
+                  </span>
+                </p>
+              ))}
             </div>
 
             {/* All subjects done: the child can go on to the rest of the app. */}
             {completedSubjects.length === CALIBRATION_SUBJECTS.length && childId !== null && (
               <Link
                 href={`/child`}
-                className="mt-6 inline-flex items-center gap-2 rounded-2xl border-b-4 border-teal-900 bg-primary px-7 py-3 text-lg font-extrabold text-on-primary transition hover:bg-primary-hover active:translate-y-1 active:border-b-0"
+                className={`${ui.button.primary} mt-6`}
               >
                 All done! Continue to ThinkFirst
                 <ArrowRight aria-hidden="true" size={20} strokeWidth={2.5} />

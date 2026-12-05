@@ -11,13 +11,15 @@
  * "Just practice" next to a topic skips the reading part and shows only
  * practice questions, with "More questions" for a new set.
  *
- * Each subject page passes only its subject, title, emoji and colours.
+ * Each subject page passes only its subject; its name, icon and colours come
+ * from lib/subjects.ts and the chunky look from lib/ui.ts.
  */
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import ChildNavbar from "@/components/ChildNavbar";
+import { Check, Lightbulb, PencilLine, Sprout, Star, Trophy } from "lucide-react";
+import ChildPage from "@/components/ChildPage";
 import LessonPractice from "@/components/LessonPractice";
 import { authHeaders } from "@/lib/authHeaders";
 import { getActiveChildId } from "@/lib/activeChild";
@@ -25,35 +27,28 @@ import type { Lesson } from "@/lib/lessonGenerator";
 import { getTopicsForSubject } from "@/lib/lessons";
 import type { Topic } from "@/lib/problemGenerator";
 import type { Problem, ProblemResult } from "@/lib/tutor";
+import { SUBJECT_LOOK } from "@/lib/subjects";
+import { ui } from "@/lib/ui";
 import {
   getLevelUpStatus,
   saveTopicProgress,
   type LevelUpStatus,
 } from "@/lib/topicProgress";
 
-// The subject's colours. Written out in full in each page (e.g.
-// "text-amber-700") because Tailwind only includes classes it can find
-// spelled out in the code.
-export type LessonColours = {
-  background: string; // page background, e.g. "bg-amber-50"
-  heading: string; // heading text, e.g. "text-amber-700"
-  hover: string; // topic button hover, e.g. "hover:bg-amber-100"
-};
-
 type LessonViewProps = {
   subject: Problem["subject"];
-  title: string; // e.g. "Math"
-  emoji: string; // e.g. "➗"
-  colours: LessonColours;
 };
 
-export default function LessonView({ subject, title, emoji, colours }: LessonViewProps) {
+export default function LessonView({ subject }: LessonViewProps) {
+  const look = SUBJECT_LOOK[subject];
   const [childId, setChildId] = useState<string | null>(null);
   const [topics, setTopics] = useState<Topic[]>([]);
   // The curriculum grade (4 to 9) the topics belong to.
   const [grade, setGrade] = useState<number | null>(null);
   // The child's level in this subject (3 = below Grade 4, up to 9).
   const [level, setLevel] = useState<number | null>(null);
+  // false = no calibration yet (using the school grade): no level-up test until it's done.
+  const [calibrated, setCalibrated] = useState(true);
   // The ✓ topics and whether the level-up test is unlocked (null until loaded,
   // or if it couldn't be loaded: the page still works, just without ticks).
   const [status, setStatus] = useState<LevelUpStatus | null>(null);
@@ -89,6 +84,7 @@ export default function LessonView({ subject, title, emoji, colours }: LessonVie
         setTopics(result.topics);
         setGrade(result.frameworkGrade);
         setLevel(result.level);
+        setCalibrated(result.calibrated);
 
         // Which topics already have a ✓, and is the test unlocked?
         try {
@@ -199,171 +195,203 @@ export default function LessonView({ subject, title, emoji, colours }: LessonVie
     }
   }
 
+  /** The line in the progress card above the topics. */
+  function progressMessage(status: LevelUpStatus): string {
+    if (!calibrated) return "Take your first Challenge (in Learning) to find your level!";
+    if (status.testGrade === null) return "You're at the top level!";
+    if (status.unlocked) return `You've unlocked the Grade ${status.testGrade} test!`;
+    if (status.setsNeededAfterFail > 0) {
+      const sets = status.setsNeededAfterFail === 1 ? "set" : "sets";
+      return `Practise ${status.setsNeededAfterFail} more ${sets} well to try the Grade ${status.testGrade} test again.`;
+    }
+    return `${status.needed - status.doneCount} more to unlock the Grade ${status.testGrade} test.`;
+  }
+
+  const percent =
+    status === null || status.needed === 0 ? 0 : Math.min((status.doneCount / status.needed) * 100, 100);
+
   return (
-    <>
-      <ChildNavbar />
+    <ChildPage
+      title={look.title}
+      subtitle={selectedTopic === null ? "Choose a topic to learn about." : selectedTopic.topic}
+      background={look.tint}
+      back={selectedTopic === null ? { href: "/child/learning", label: "All subjects" } : undefined}
+      picture={
+        <span className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-b-4 border-black/15 ${look.chip}`}>
+          <look.Icon aria-hidden="true" size={34} strokeWidth={2.25} />
+        </span>
+      }
+    >
+      <div className="max-w-3xl">
+        {loadingTopics && <p className="text-lg text-muted">Loading topics...</p>}
 
-      {/* ml-sidebar = leave room for the side menu (same on every child page). */}
-      <main className={`ml-sidebar min-h-screen p-8 ${colours.background}`}>
-        <div className="mx-auto max-w-3xl">
-          <h1 className={`mb-6 text-4xl font-bold ${colours.heading}`}>
-            {emoji} {title}
-          </h1>
+        {!loadingTopics && !childId && (
+          <p className="text-lg text-muted">No learner selected. Pick a learner first.</p>
+        )}
 
-          {loadingTopics && <p className="text-gray-700">Loading topics...</p>}
-
-          {!loadingTopics && !childId && (
-            <p className="text-gray-700">No learner selected. Pick a learner first.</p>
-          )}
-
-          {/* 1. The list of topics (hidden while a lesson is open). */}
-          {!loadingTopics && childId && selectedTopic === null && (
-            <>
-              <h2 className="mb-4 text-2xl font-semibold text-gray-800">Choose a topic</h2>
-              {status !== null && (
-                <div className="mb-4 rounded-xl bg-white p-4 text-gray-800 shadow">
-                  <p>
-                    ✓ {status.doneCount} of {topics.length} topics done well.{" "}
-                    {status.testGrade === null
-                      ? "You're at the top level! 🌟"
-                      : status.unlocked
-                        ? `You've unlocked the Grade ${status.testGrade} test!`
-                        : status.setsNeededAfterFail > 0
-                          ? `Practise ${status.setsNeededAfterFail} more ${
-                              status.setsNeededAfterFail === 1 ? "set" : "sets"
-                            } well to try the Grade ${status.testGrade} test again.`
-                          : `${status.needed - status.doneCount} more to unlock the Grade ${status.testGrade} test.`}
+        {/* 1. The list of topics (hidden while a lesson is open). */}
+        {!loadingTopics && childId && selectedTopic === null && (
+          <>
+            {status !== null && (
+              <section className={`${ui.card} mb-6 p-6`}>
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success">
+                    <Check aria-hidden="true" size={22} strokeWidth={3} />
+                  </span>
+                  <p className="text-lg font-bold">
+                    {status.doneCount} of {topics.length} topics done well
                   </p>
-                  {status.unlocked && (
-                    <Link
-                      href={`/child/learning/level-up?subject=${subject}`}
-                      className="mt-3 inline-block rounded-full bg-gray-800 px-5 py-2 font-semibold text-white hover:bg-gray-700"
-                    >
-                      🌟 Take the Grade {status.testGrade} test
-                    </Link>
-                  )}
                 </div>
-              )}
-              {topicsFailed && (
-                <p className="text-gray-700">
-                  We couldn&apos;t find this learner&apos;s level. If they haven&apos;t taken the
-                  calibration test yet, do that first. Otherwise, please refresh the page.
-                </p>
-              )}
-              <div className="grid gap-4">
-                {topics.map((topic) => (
-                  <div key={topic.topic} className="flex items-stretch gap-3">
+                {calibrated && status.testGrade !== null && (
+                  <div
+                    role="progressbar"
+                    aria-label="Topics done toward the next test"
+                    aria-valuenow={status.doneCount}
+                    aria-valuemin={0}
+                    aria-valuemax={status.needed}
+                    className="mt-4 h-3 rounded-full bg-surface-muted"
+                  >
+                    <div className={`h-3 rounded-full ${look.bar}`} style={{ width: `${percent}%` }} />
+                  </div>
+                )}
+                <p className="mt-3 text-muted">{progressMessage(status)}</p>
+                {status.unlocked && calibrated && (
+                  <Link href={`/child/learning/level-up?subject=${subject}`} className={`${ui.button.small} mt-4`}>
+                    <Trophy aria-hidden="true" size={18} />
+                    Take the Grade {status.testGrade} test
+                  </Link>
+                )}
+              </section>
+            )}
+
+            {topicsFailed && (
+              <p className={`${ui.card} p-6 text-lg`}>
+                We couldn&apos;t find your level. Please refresh the page, or take your first Challenge in
+                Learning.
+              </p>
+            )}
+
+            <ul className="grid gap-3">
+              {topics.map((topic) => {
+                const done = doneTopics.includes(topic.topic);
+                return (
+                  <li key={topic.topic} className="flex items-stretch gap-3">
                     <button
                       type="button"
                       onClick={() => openTopic(topic, "lesson")}
-                      className={`flex-1 rounded-xl bg-white p-4 text-left text-lg text-gray-800 shadow ${colours.hover}`}
+                      className={`${ui.tile} flex flex-1 items-center gap-3 px-5 py-4 text-left text-lg font-bold transition active:translate-y-0.5 ${look.hover}`}
                     >
                       {topic.topic}
-                      {doneTopics.includes(topic.topic) && (
-                        <span className="ml-2 text-green-600" aria-label="done well">
-                          ✓
+                      {done && (
+                        <span
+                          className="ml-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-success text-white"
+                          aria-label="done well"
+                        >
+                          <Check aria-hidden="true" size={16} strokeWidth={3.5} />
                         </span>
                       )}
                     </button>
                     <button
                       type="button"
                       onClick={() => openTopic(topic, "practice")}
-                      className={`rounded-xl bg-white px-4 text-sm font-semibold text-gray-700 shadow ${colours.hover}`}
+                      className={`${ui.tile} flex shrink-0 items-center gap-2 px-4 font-bold text-muted transition hover:text-foreground active:translate-y-0.5 ${look.hover}`}
                     >
-                      ✏️ Just practice
+                      <PencilLine aria-hidden="true" size={18} />
+                      Just practice
                     </button>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
 
-          {/* 2. A topic is open. */}
-          {selectedTopic !== null && (
-            <>
-              <button
-                type="button"
-                onClick={closeTopic}
-                className="mb-6 rounded-full border border-gray-300 bg-white px-5 py-2 font-semibold text-gray-700 hover:bg-gray-50"
-              >
-                ← All topics
-              </button>
+        {/* 2. A topic is open. */}
+        {selectedTopic !== null && (
+          <>
+            <button type="button" onClick={closeTopic} className={`${ui.button.smallSecondary} mb-6`}>
+              ← All topics
+            </button>
 
-              {writingLesson && (
-                <div className="rounded-xl bg-white p-6 text-gray-700 shadow">
-                  🌱 Bud is {mode === "practice" ? "picking questions" : "writing your lesson"} on{" "}
+            {writingLesson && (
+              <div className={`${ui.card} flex items-center gap-4 p-6 text-lg`}>
+                <span className="flex h-12 w-12 shrink-0 animate-pulse items-center justify-center rounded-2xl bg-primary-soft text-primary">
+                  <Sprout aria-hidden="true" size={26} strokeWidth={2.25} />
+                </span>
+                <p>
+                  Bud is {mode === "practice" ? "picking questions" : "writing your lesson"} on{" "}
                   <strong>{selectedTopic.topic}</strong>...
-                </div>
-              )}
+                </p>
+              </div>
+            )}
 
-              {error !== "" && (
-                <div className="rounded-xl bg-white p-6 shadow">
-                  <p className="text-gray-800">{error}</p>
-                  <button
-                    type="button"
-                    onClick={() => openTopic(selectedTopic, mode)}
-                    className="mt-4 rounded-full bg-gray-800 px-5 py-2 font-semibold text-white"
-                  >
-                    Try again
-                  </button>
-                </div>
-              )}
+            {error !== "" && (
+              <div className={`${ui.card} p-6`}>
+                <p className="text-lg">{error}</p>
+                <button type="button" onClick={() => openTopic(selectedTopic, mode)} className={`${ui.button.small} mt-4`}>
+                  Try again
+                </button>
+              </div>
+            )}
 
-              {/* 3b. Practice only ("Just practice"). */}
-              {practice !== null && (
-                <article>
-                  <h2 className={`mb-2 text-3xl font-bold ${colours.heading}`}>
-                    ✏️ Practice: {selectedTopic.topic}
-                  </h2>
-                  <LessonPractice key={round} problems={practice} onFinished={handlePracticeFinished} />
-                  <button
-                    type="button"
-                    onClick={() => openTopic(selectedTopic, "practice")}
-                    disabled={writingLesson}
-                    className="mt-4 rounded-full bg-gray-800 px-5 py-2 font-semibold text-white disabled:opacity-50"
-                  >
-                    More questions
-                  </button>
-                </article>
-              )}
+            {/* 3b. Practice only ("Just practice"). */}
+            {practice !== null && (
+              <article>
+                <h2 className={`${ui.heading} flex items-center gap-2`}>
+                  <PencilLine aria-hidden="true" size={26} />
+                  Practice
+                </h2>
+                <LessonPractice key={round} problems={practice} onFinished={handlePracticeFinished} />
+                <button
+                  type="button"
+                  onClick={() => openTopic(selectedTopic, "practice")}
+                  disabled={writingLesson}
+                  className={`${ui.button.primary} mt-6`}
+                >
+                  More questions
+                </button>
+              </article>
+            )}
 
-              {/* 3. The lesson: sections, summary, then practice. */}
-              {lesson !== null && (
-                <article>
-                  <h2 className={`mb-6 text-3xl font-bold ${colours.heading}`}>{lesson.title}</h2>
+            {/* 3. The lesson: sections, summary, then practice. */}
+            {lesson !== null && (
+              <article>
+                <h2 className="mb-6 font-display text-3xl font-bold">{lesson.title}</h2>
 
-                  {lesson.sections.map((section, index) => (
-                    <section key={index} className="mb-5 rounded-xl bg-white p-6 shadow">
-                      <h3 className="mb-2 text-xl font-bold text-gray-800">
-                        {index + 1}. {section.heading}
-                      </h3>
-                      <p className="text-lg leading-8 text-gray-800">{section.text}</p>
-                    </section>
-                  ))}
-
-                  <section className="rounded-xl border-2 border-dashed border-gray-300 bg-white p-6">
-                    <h3 className="mb-2 text-xl font-bold text-gray-800">⭐ Remember</h3>
-                    <p className="text-lg leading-8 text-gray-800">{lesson.summary}</p>
+                {lesson.sections.map((section, index) => (
+                  <section key={index} className={`${ui.card} mb-5 p-6`}>
+                    <h3 className="mb-2 flex items-center gap-3 text-xl font-bold">
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-display text-lg ${look.chip}`}>
+                        {index + 1}
+                      </span>
+                      {section.heading}
+                    </h3>
+                    <p className="text-lg leading-8">{section.text}</p>
                   </section>
+                ))}
 
-                  {lesson.problems.length > 0 ? (
-                    // key = a new practice box (fresh memory) for each lesson.
-                    <LessonPractice
-                      key={lesson.title}
-                      problems={lesson.problems}
-                      onFinished={handlePracticeFinished}
-                    />
-                  ) : (
-                    <p className="mt-6 text-gray-700">
-                      No practice questions this time. Try another topic, or chat with Bud!
-                    </p>
-                  )}
-                </article>
-              )}
-            </>
-          )}
-        </div>
-      </main>
-    </>
+                <section className="rounded-3xl border-2 border-b-8 border-amber-300 bg-amber-50 p-6">
+                  <h3 className="mb-2 flex items-center gap-2 text-xl font-bold text-amber-900">
+                    <Star aria-hidden="true" size={22} fill="currentColor" />
+                    Remember
+                  </h3>
+                  <p className="text-lg leading-8">{lesson.summary}</p>
+                </section>
+
+                {lesson.problems.length > 0 ? (
+                  // key = a new practice box (fresh memory) for each lesson.
+                  <LessonPractice key={lesson.title} problems={lesson.problems} onFinished={handlePracticeFinished} />
+                ) : (
+                  <p className={`${ui.card} mt-6 flex items-center gap-3 p-6 text-lg`}>
+                    <Lightbulb aria-hidden="true" className="shrink-0 text-primary" />
+                    No practice questions this time. Try another topic, or chat with Bud!
+                  </p>
+                )}
+              </article>
+            )}
+          </>
+        )}
+      </div>
+    </ChildPage>
   );
 }

@@ -1,4 +1,6 @@
 /** Sends a child to the calibration test the first time they use the app.
+ * If they press "Do it later" there, it stops (the test waits in
+ * Learning → Challenge).
  *
  * Placed in app/child/layout.tsx, so it runs on every /child page. It shows
  * nothing on screen. It checks whether this child has finished calibration
@@ -15,13 +17,18 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useActiveChildId } from "@/app/child/ActiveChildProvider";
-import { hasCompletedCalibration } from "@/lib/calibrationResults";
+import { choseCalibrationLater, hasCompletedCalibration } from "@/lib/calibrationResults";
 
 export default function CalibrationGate() {
   const router = useRouter();
   const childId = useActiveChildId();
 
   useEffect(() => {
+    // They chose "Do it later": don't send them to the test again.
+    if (choseCalibrationLater(childId)) {
+      return;
+    }
+
     // If the child leaves this page before the check finishes, ignore the
     // result instead of moving them to calibration from another page.
     let stillHere = true;

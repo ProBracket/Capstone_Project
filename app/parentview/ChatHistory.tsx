@@ -16,6 +16,7 @@ import {
   type ConversationMessage,
 } from "@/lib/conversations";
 import { TUTOR_NAME } from "@/lib/tutor";
+import { ui } from "@/lib/ui";
 
 type Props = {
   profiles: Child[];
@@ -82,15 +83,15 @@ export default function ChatHistory({ profiles, onBack }: Props) {
   const childName = profiles.find((child) => child.id === childId)?.name ?? "";
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-6">
-      <h2 className="text-xl font-semibold">Chat History</h2>
-      <p className="mt-1 mb-6 text-sm text-slate-500">
+    <section className={`${ui.card} p-8`}>
+      <h2 className="font-display text-2xl font-bold">Chat History</h2>
+      <p className="mt-1 mb-6 text-sm text-muted">
         Read your children&apos;s conversations with {TUTOR_NAME}.
       </p>
 
       {/* 1. Pick a child */}
       {profiles.length === 0 ? (
-        <p className="text-sm text-slate-500">No child profiles yet.</p>
+        <p className="text-sm text-muted">No child profiles yet.</p>
       ) : (
         <div className="mb-6 flex flex-wrap gap-2">
           {profiles.map((child) => (
@@ -101,8 +102,8 @@ export default function ChatHistory({ profiles, onBack }: Props) {
               // The picked child's button is filled in.
               className={
                 child.id === childId
-                  ? "rounded-md bg-slate-800 px-4 py-2 text-sm font-medium text-white"
-                  : "rounded-md border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50"
+                  ? "rounded-xl border-b-4 border-primary-edge bg-primary px-4 py-2 text-sm font-bold text-on-primary"
+                  : "rounded-xl border-2 border-b-4 border-border border-b-edge bg-surface px-4 py-2 text-sm font-bold hover:bg-surface-muted"
               }
             >
               {child.name}
@@ -112,17 +113,17 @@ export default function ChatHistory({ profiles, onBack }: Props) {
       )}
 
       {error && (
-        <p role="alert" className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">
+        <p role="alert" className="mb-4 rounded-2xl bg-danger-soft p-3 font-semibold text-danger">
           {error}
         </p>
       )}
 
-      {loading && <p className="text-sm text-slate-500">Loading…</p>}
+      {loading && <p className="text-sm text-muted">Loading…</p>}
 
       {/* 2. The picked child's conversations */}
       {!loading && childId !== null && openConversation === null && (
         conversations.length === 0 ? (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted">
             {childName} hasn&apos;t chatted with {TUTOR_NAME} yet.
           </p>
         ) : (
@@ -132,10 +133,10 @@ export default function ChatHistory({ profiles, onBack }: Props) {
                 <button
                   type="button"
                   onClick={() => void openTranscript(conversation)}
-                  className="w-full rounded-md border border-slate-200 px-4 py-3 text-left hover:bg-slate-50"
+                  className={`${ui.tile} w-full px-4 py-3 text-left font-bold transition hover:bg-surface-muted active:translate-y-0.5`}
                 >
                   <p className="font-medium">{formatDate(conversation.started_at)}</p>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-muted">
                     {/* summary is saved when the child finishes all the problems */}
                     {conversation.summary ?? "Stopped before the end."}
                   </p>
@@ -152,12 +153,12 @@ export default function ChatHistory({ profiles, onBack }: Props) {
           <button
             type="button"
             onClick={() => setOpenConversation(null)}
-            className="mb-4 text-sm font-medium text-blue-700 hover:underline"
+            className="mb-4 text-sm font-bold text-primary hover:underline"
           >
             ← All of {childName}&apos;s conversations
           </button>
 
-          <p className="mb-4 text-sm text-slate-500">
+          <p className="mb-4 text-sm text-muted">
             {formatDate(openConversation.started_at)}
             {openConversation.summary && ` · ${openConversation.summary}`}
           </p>
@@ -170,7 +171,7 @@ export default function ChatHistory({ profiles, onBack }: Props) {
                 className={
                   message.role === "child"
                     ? "self-end max-w-[80%] rounded-2xl bg-indigo-600 px-4 py-3 text-white whitespace-pre-line"
-                    : "self-start max-w-[80%] rounded-2xl bg-slate-100 px-4 py-3 text-slate-800 whitespace-pre-line"
+                    : "self-start max-w-[80%] rounded-2xl bg-surface-muted px-4 py-3 text-foreground whitespace-pre-line"
                 }
               >
                 <p className="mb-1 text-xs opacity-75">
@@ -186,7 +187,7 @@ export default function ChatHistory({ profiles, onBack }: Props) {
       <button
         type="button"
         onClick={onBack}
-        className="mt-6 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50"
+        className={`${ui.button.smallSecondary} mt-6`}
       >
         Back to Dashboard
       </button>

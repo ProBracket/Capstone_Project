@@ -5,6 +5,7 @@
  */
 "use client";
 
+import { Lock, Mic } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   addChild,
@@ -18,6 +19,7 @@ import { getChildrenWithPin, removeChildPin, setChildPin } from "@/lib/childPin"
 import { pictureById } from "@/lib/pinPictures";
 import { resetCalibration } from "@/lib/calibrationResults"; 
 import PicturePinSetup from "./PicturePinSetup";
+import { ui } from "@/lib/ui";
 
 // 0 = Kindergarten, then grades 1–12
 const GRADES = Array.from({ length: 13 }, (_, grade) => grade);
@@ -236,42 +238,42 @@ export default function ChildProfiles({
   }
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-6">
-      <h2 className="text-xl font-semibold">Child Profiles</h2>
+    <section className={`${ui.card} p-8`}>
+      <h2 className="font-display text-2xl font-bold">Child Profiles</h2>
 
       {profiles.length === 0 ? (
-        <p className="mt-2 text-sm text-slate-500">
+        <p className="mt-2 text-sm text-muted">
           No child profiles yet. Add your first child below.
         </p>
       ) : (
         <div className="mt-4 space-y-2">
           {/* Shown only when a microphone switch failed to save */}
           {voiceError && (
-            <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">
+            <p role="alert" className="rounded-2xl bg-danger-soft p-3 font-semibold text-danger">
               {voiceError}
             </p>
           )}
 
           {/* Picture lock banners */}
           {lockError && (
-            <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">
+            <p role="alert" className="rounded-2xl bg-danger-soft p-3 font-semibold text-danger">
               {lockError}
             </p>
           )}
           {lockMessage && (
-            <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-700">
+            <p role="status" className="rounded-2xl bg-success-soft p-3 font-semibold text-success">
               {lockMessage}
             </p>
           )}
 
           {/* Grade and calibration banners */}
           {levelError && (
-            <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">
+            <p role="alert" className="rounded-2xl bg-danger-soft p-3 font-semibold text-danger">
               {levelError}
             </p>
           )}
           {levelMessage && (
-            <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-700">
+            <p role="status" className="rounded-2xl bg-success-soft p-3 font-semibold text-success">
               {levelMessage}
             </p>
           )}
@@ -279,14 +281,15 @@ export default function ChildProfiles({
           {profiles.map((child) => {
             const locked = lockedIds.includes(child.id);
             return (
-              <div key={child.id} className="rounded-md border border-slate-200 px-4 py-3">
+              <div key={child.id} className={`${ui.tile} px-4 py-3`}>
                 {/* flex + justify-between: child's info on the left, controls on the right */}
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <p className="font-medium">
-                      {child.name} {locked && <span aria-label="Picture lock on">🔒</span>}
+                    <p className="flex items-center gap-2 font-display text-xl font-bold">
+                      {child.name}
+                      {locked && <Lock aria-label="Picture lock on" size={16} strokeWidth={2.5} className="text-muted" />}
                     </p>
-                    <p className="text-sm text-slate-500">
+                    <p className="text-sm text-muted">
                       Age {getAge(child.date_of_birth)} · {gradeLabel(child.grade)}
                     </p>
                   </div>
@@ -294,7 +297,7 @@ export default function ChildProfiles({
                   <div className="flex flex-wrap items-center gap-3">
                     {/* Microphone switch. Wrapping the checkbox in a <label> makes the
                         text clickable too, and lets screen readers announce what it's for. */}
-                    <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm">
+                    <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm font-bold">
                       <input
                         type="checkbox"
                         // Shows the value saved in the database (ticked = mic allowed)
@@ -303,9 +306,10 @@ export default function ChildProfiles({
                         onChange={() => handleVoiceToggle(child)}
                         // Can't be clicked again while this child's switch is saving
                         disabled={voiceSavingId === child.id}
-                        className="h-4 w-4"
+                        className="h-5 w-5 accent-primary"
                       />
-                      🎤 Microphone
+                      <Mic aria-hidden="true" size={16} strokeWidth={2.5} />
+                      Microphone
                     </label>
 
                     {/* Picture lock buttons (hidden while this child's setup is open) */}
@@ -314,7 +318,7 @@ export default function ChildProfiles({
                         <button
                           type="button"
                           onClick={() => openPinSetup(child)}
-                          className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50"
+                          className={ui.button.smallSecondary}
                         >
                           {locked ? "Change pictures" : "Add picture lock"}
                         </button>
@@ -322,7 +326,7 @@ export default function ChildProfiles({
                           <button
                             type="button"
                             onClick={() => handleRemovePin(child)}
-                            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50"
+                            className={ui.button.smallSecondary}
                           >
                             Turn off lock
                           </button>
@@ -339,7 +343,7 @@ export default function ChildProfiles({
                         setLevelError("");
                         setLevelMessage("");
                       }}
-                      className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50"
+                      className={ui.button.smallSecondary}
                     >
                       Edit grade
                     </button>
@@ -351,7 +355,7 @@ export default function ChildProfiles({
                         setLevelError("");
                         setLevelMessage("");
                       }}
-                      className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50"
+                      className={ui.button.smallSecondary}
                     >
                       Redo calibration
                     </button>
@@ -369,7 +373,7 @@ export default function ChildProfiles({
 
                 {/* Grade picker (opened by "Edit grade") */}
                 {gradeChildId === child.id && (
-                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
+                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
                     <label htmlFor={`grade-${child.id}`} className="text-sm font-medium">
                       School grade
                     </label>
@@ -377,7 +381,7 @@ export default function ChildProfiles({
                       id={`grade-${child.id}`}
                       value={gradeDraft}
                       onChange={(e) => setGradeDraft(e.target.value)}
-                      className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                      className="rounded-xl border border-border bg-surface px-3 py-1.5 text-sm"
                     >
                       {GRADES.map((g) => (
                         <option key={g} value={g}>
@@ -389,14 +393,14 @@ export default function ChildProfiles({
                       type="button"
                       onClick={() => handleSaveGrade(child)}
                       disabled={levelSaving}
-                      className="rounded-md bg-slate-800 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+                      className={ui.button.small}
                     >
                       Save
                     </button>
                     <button
                       type="button"
                       onClick={() => setGradeChildId(null)}
-                      className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50"
+                      className={ui.button.smallSecondary}
                     >
                       Cancel
                     </button>
@@ -405,7 +409,7 @@ export default function ChildProfiles({
 
                 {/* "Are you sure?" for Redo calibration */}
                 {redoChildId === child.id && (
-                  <div className="mt-3 border-t border-slate-200 pt-3 text-sm">
+                  <div className="mt-3 border-t border-border pt-3 text-sm">
                     <p>
                       This clears {child.name}&apos;s math, science and literature levels.
                       They&apos;ll take the calibration test again (starting at{" "}
@@ -416,14 +420,14 @@ export default function ChildProfiles({
                         type="button"
                         onClick={() => handleRedoCalibration(child)}
                         disabled={levelSaving}
-                        className="rounded-md bg-red-600 px-3 py-1.5 text-white disabled:opacity-50"
+                        className="inline-flex items-center rounded-xl border-b-4 border-red-800 bg-red-600 px-4 py-2 font-extrabold text-white transition hover:bg-red-700 active:translate-y-0.5 active:border-b-2 disabled:opacity-50"
                       >
                         Yes, redo it
                       </button>
                       <button
                         type="button"
                         onClick={() => setRedoChildId(null)}
-                        className="rounded-md border border-slate-300 bg-white px-3 py-1.5 hover:bg-slate-50"
+                        className={ui.button.smallSecondary}
                       >
                         Cancel
                       </button>
@@ -435,8 +439,8 @@ export default function ChildProfiles({
           })}
 
           {/* Explains to the parent what the switch does (informed consent) */}
-          <p className="text-xs text-slate-500">
-            🎤 Microphone lets your child talk to their tutor instead of typing. The mic is on only
+          <p className="text-xs text-muted">
+            The microphone lets your child talk to their tutor instead of typing. The mic is on only
             while your child taps it. Their voice is turned into text on this device and is never
             sent or saved. Only the text they choose to send is kept in the transcript.
           </p>
@@ -446,24 +450,24 @@ export default function ChildProfiles({
       {/* Add Child form */}
       <form
         onSubmit={handleAdd}
-        className="mt-6 space-y-4 border-t border-slate-200 pt-6"
+        className="mt-6 space-y-4 border-t border-border pt-6"
       >
         <h3 className="font-semibold">Add a Child</h3>
 
         {error && (
-          <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">
+          <p role="alert" className="rounded-2xl bg-danger-soft p-3 font-semibold text-danger">
             {error}
           </p>
         )}
 
         {message && (
-          <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-700">
+          <p role="status" className="rounded-2xl bg-success-soft p-3 font-semibold text-success">
             {message}
           </p>
         )}
 
         <div>
-          <label htmlFor="child-name" className="mb-1 block text-sm font-medium">
+          <label htmlFor="child-name" className="mb-1 block font-bold">
             Name
           </label>
           <input
@@ -472,13 +476,13 @@ export default function ChildProfiles({
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={50}
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-slate-500"
+            className={ui.input}
           />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="child-dob" className="mb-1 block text-sm font-medium">
+            <label htmlFor="child-dob" className="mb-1 block font-bold">
               Date of Birth
             </label>
             <input
@@ -487,19 +491,19 @@ export default function ChildProfiles({
               value={dateOfBirth}
               max={today}
               onChange={(e) => setDateOfBirth(e.target.value)}
-              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-slate-500"
+              className={ui.input}
             />
           </div>
 
           <div>
-            <label htmlFor="child-grade" className="mb-1 block text-sm font-medium">
+            <label htmlFor="child-grade" className="mb-1 block font-bold">
               Grade
             </label>
             <select
               id="child-grade"
               value={grade}
               onChange={(e) => setGrade(e.target.value)}
-              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-slate-500"
+              className={ui.input}
             >
               <option value="">Choose a grade</option>
               {GRADES.map((g) => (
@@ -515,7 +519,7 @@ export default function ChildProfiles({
         <button
           type="submit"
           disabled={saving}
-          className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
+          className={ui.button.small}
         >
           {saving ? "Adding..." : "Add Child"}
         </button>
@@ -524,7 +528,7 @@ export default function ChildProfiles({
       <button
         type="button"
         onClick={onBack}
-        className="mt-6 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50"
+        className={`${ui.button.smallSecondary} mt-6`}
       >
         Back to Dashboard
       </button>

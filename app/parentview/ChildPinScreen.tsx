@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Child } from "@/lib/children";
 import { verifyChildPin } from "@/lib/childPin";
 import { PIN_LENGTH, PIN_PICTURES } from "@/lib/pinPictures";
+import { ui } from "@/lib/ui";
 
 type Props = {
     child: Child;
@@ -45,15 +46,15 @@ export default function ChildPinScreen({ child, onUnlocked, onAskGrownUp, onBack
     }
 
     return(
-        <section className="mx-auto max-w-sm rounded-lg border border-slate-200 bg-white p-6 text-center">
+        <section className={`${ui.card} mx-auto max-w-sm p-8 text-center`}>
             <span
-                className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-xl font-medium text-slate-600"
+                className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary-soft font-display text-2xl font-bold text-primary"
                 aria-hidden="true"
                 >
                     {child.name.charAt(0).toUpperCase()}
                 </span>
                 <h2 className="mt-3 text-xl font-semibold">Hi {child.name}!</h2>
-                <p className="mt-1 text-sm text-slate-500">Tap your {PIN_LENGTH} secret pictures.</p>
+                <p className="mt-1 text-sm text-muted">Tap your {PIN_LENGTH} secret pictures.</p>
 
                 <div
                     className={`mt-4 flex justify-center gap-2 ${shake ? "animate-shake" : ""}`}
@@ -63,12 +64,12 @@ export default function ChildPinScreen({ child, onUnlocked, onAskGrownUp, onBack
                         {Array.from({ length: PIN_LENGTH }, (_, i) => (
                             <span
                                 key={i}
-                                className={`h-4 w-4 rounded-full ${i < picks.length ? "bg-slate-900" : "bg-slate-300"}`}
+                                className={`h-4 w-4 rounded-full ${i < picks.length ? "bg-primary" : "bg-border"}`}
                                 />
                         ))}
                     </div>
 
-                    {message && <p role="alert" className="mt-3 text-sm text-slate-700">{message}</p>}
+                    {message && <p role="alert" className="mt-3 text-sm text-foreground">{message}</p>}
 
                     <div className="mx-auto mt-4 grid max-w-xs grid-cols-3 gap-2">
                         {PIN_PICTURES.map((picture) => (
@@ -78,7 +79,7 @@ export default function ChildPinScreen({ child, onUnlocked, onAskGrownUp, onBack
                                 onClick={() => handleTap(picture.id)}
                                 disabled={checking}
                                 aria-label={picture.label}
-                                className="rounded-md border border-slate-200 bg-white py-3 text-4xl hover:bg-slate-100 active:scale-95 disabled:opacity-50"
+                                className="rounded-2xl border-2 border-b-4 border-border border-b-edge bg-surface py-3 text-4xl transition hover:bg-surface-muted active:translate-y-0.5 disabled:opacity-50"
                                 >
                                     {picture.emoji}
                                 </button>
@@ -89,14 +90,14 @@ export default function ChildPinScreen({ child, onUnlocked, onAskGrownUp, onBack
                         <button
                             type="button"
                             onClick={onAskGrownUp}
-                            className="text-sm font-medium text-slate-700 underline hover:text-slate-900"
+                            className="text-sm font-bold text-muted underline hover:text-foreground"
                             >
                                 Forgot? Ask a grown-up
                             </button>
                             <button
                                 type="button"
                                 onClick={onBack}
-                                className="mx-auto rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50"
+                                className={`${ui.button.smallSecondary} mx-auto`}
                                 >
                                     Back
                                 </button>

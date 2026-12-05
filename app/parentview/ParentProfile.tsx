@@ -9,6 +9,7 @@ import { useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { getFullName, updateFullName } from "@/lib/profile";
 import ChangePin from "./ChangePin";
+import { ui } from "@/lib/ui";
 
 type Props = {
   user: User;
@@ -51,29 +52,29 @@ export default function ParentProfile({ user, onUserUpdated, onBack }: Props) {
   }
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-6">
+    <section className={`${ui.card} p-8`}>
       <div className="mb-6">
-        <h2 className="text-xl font-semibold">Parent Profile</h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <h2 className="font-display text-2xl font-bold">Parent Profile</h2>
+        <p className="mt-1 text-sm text-muted">
           View and manage your account information.
         </p>
       </div>
 
       {error && (
-        <p role="alert" className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">
+        <p role="alert" className="mb-4 rounded-2xl bg-danger-soft p-3 font-semibold text-danger">
           {error}
         </p>
       )}
 
       {message && (
-        <p role="status" className="mb-4 rounded-md bg-green-50 p-3 text-sm text-green-700">
+        <p role="status" className="mb-4 rounded-xl bg-success-soft p-3 text-sm text-success">
           {message}
         </p>
       )}
 
       <div className="space-y-4">
         <div>
-          <label htmlFor="parent-name" className="mb-1 block text-sm font-medium">
+          <label htmlFor="parent-name" className="mb-1 block font-bold">
             Full Name
           </label>
 
@@ -85,10 +86,10 @@ export default function ParentProfile({ user, onUserUpdated, onBack }: Props) {
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
               maxLength={100}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 focus:border-slate-500 focus:outline-none"
+              className={ui.input}
             />
           ) : (
-            <p className="py-2 text-slate-700">
+            <p className="py-2 text-foreground">
               {name || "No name added yet"}
             </p>
           )}
@@ -96,7 +97,7 @@ export default function ParentProfile({ user, onUserUpdated, onBack }: Props) {
 
         <div>
           <p className="mb-1 text-sm font-medium">Email Address</p>
-          <p className="py-2 text-slate-700">
+          <p className="py-2 text-foreground">
             {user.email || "No email available"}
           </p>
         </div>
@@ -108,7 +109,7 @@ export default function ParentProfile({ user, onUserUpdated, onBack }: Props) {
                 type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
+                className={ui.button.small}
               >
                 {saving ? "Saving..." : "Save Changes"}
               </button>
@@ -122,7 +123,7 @@ export default function ParentProfile({ user, onUserUpdated, onBack }: Props) {
                   setError("");
                 }}
                 disabled={saving}
-                className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50"
+                className={ui.button.smallSecondary}
               >
                 Cancel
               </button>
@@ -134,7 +135,7 @@ export default function ParentProfile({ user, onUserUpdated, onBack }: Props) {
                 setEditing(true);
                 setMessage("");
               }}
-              className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
+              className={ui.button.small}
             >
               Edit Profile
             </button>
@@ -143,7 +144,7 @@ export default function ParentProfile({ user, onUserUpdated, onBack }: Props) {
           <button
             type="button"
             onClick={onBack}
-            className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50"
+            className={ui.button.smallSecondary}
           >
             Back to Dashboard
           </button>

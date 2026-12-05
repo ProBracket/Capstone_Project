@@ -9,6 +9,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Sprout } from "lucide-react";
+import { ui } from "@/lib/ui";
 import {
   getBudReply,
   getOpeningReply,
@@ -79,13 +81,13 @@ export default function LessonPractice({ problems, onFinished }: LessonPracticeP
   }
 
   return (
-    <section className="mt-8 overflow-hidden rounded-card border border-border bg-surface shadow-card">
-      <header className="flex items-center gap-3 border-b border-border px-6 py-4">
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-soft text-xl">
-          🌱
+    <section className={`${ui.card} mt-8 overflow-hidden`}>
+      <header className="flex items-center gap-3 border-b-2 border-border px-6 py-4">
+        <div className="flex h-11 w-11 items-center justify-center rounded-2xl border-b-4 border-primary-edge bg-primary text-on-primary">
+          <Sprout aria-hidden="true" size={24} strokeWidth={2.25} />
         </div>
         <div>
-          <h3 className="text-lg font-bold text-foreground">Practice with {TUTOR_NAME}</h3>
+          <h3 className="text-xl font-bold text-foreground">Practice with {TUTOR_NAME}</h3>
           <p className="text-sm text-muted">Try first! Bud gives hints if you need them.</p>
         </div>
       </header>
@@ -96,14 +98,14 @@ export default function LessonPractice({ problems, onFinished }: LessonPracticeP
           message.role === "child" ? (
             <div
               key={index}
-              className="self-end max-w-[75%] rounded-2xl rounded-br-md bg-primary px-4 py-2 text-on-primary whitespace-pre-line"
+              className="self-end max-w-[75%] rounded-2xl rounded-br-md bg-primary px-4 py-2 text-lg text-on-primary whitespace-pre-line"
             >
               {message.text}
             </div>
           ) : (
             <div
               key={index}
-              className="self-start max-w-[85%] rounded-2xl rounded-bl-md bg-surface-muted px-4 py-2 text-foreground whitespace-pre-line"
+              className="self-start max-w-[85%] rounded-2xl rounded-bl-md bg-surface-muted px-4 py-2 text-lg text-foreground whitespace-pre-line"
             >
               {message.text}
             </div>
@@ -114,16 +116,16 @@ export default function LessonPractice({ problems, onFinished }: LessonPracticeP
       {/* Answer box. A <form> sends on the button OR the Enter key. */}
       {!tutorState.finished && choices && (
         <fieldset className="grid gap-3 px-6 py-4">
-          <legend className="font-semibold text-foreground">
+          <legend className="mb-1 font-bold text-foreground">
             Choose your answer
           </legend>
           {choices.map((choice, index) => (
             <label
               key={index}
-              className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${
+              className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-b-4 p-4 text-lg font-bold transition focus-within:ring-4 focus-within:ring-primary/30 ${
                 draft === choice
                   ? "border-primary bg-primary-soft"
-                  : "border-border bg-background hover:bg-surface-muted"
+                  : "border-border border-b-edge bg-surface hover:bg-surface-muted"
               }`}
             >
               <input
@@ -131,29 +133,36 @@ export default function LessonPractice({ problems, onFinished }: LessonPracticeP
                 name="lesson-choice"
                 checked={draft === choice}
                 onChange={() => setDraft(choice)}
+                className="sr-only"
               />
-              <span className="text-foreground">
-                {String.fromCharCode(65 + index)}. {choice}
+              {/* the letter box: turns teal when picked */}
+              <span
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 text-sm font-extrabold ${
+                  draft === choice ? "border-primary bg-primary text-on-primary" : "border-border"
+                }`}
+              >
+                {String.fromCharCode(65 + index)}
               </span>
+              <span className="text-foreground">{choice}</span>
             </label>
           ))}
         </fieldset>
       )}
 
-      <form onSubmit={handleSend} className="flex gap-3 border-t border-border px-6 py-4">
+      <form onSubmit={handleSend} className="flex gap-3 border-t-2 border-border px-6 py-4">
         <input
           type="text" hidden={Boolean(choices) && !tutorState.finished}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder={tutorState.finished ? "Practice finished! 🌟" : "Type your answer..."}
+          placeholder={tutorState.finished ? "Practice finished!" : "Type your answer..."}
           disabled={tutorState.finished}
           maxLength={200}
-          className="flex-1 rounded-full border border-border bg-background px-5 py-2 text-foreground placeholder:text-muted outline-none transition focus:border-primary disabled:bg-surface-muted"
+          className={`${ui.input} flex-1 disabled:bg-surface-muted`}
         />
         <button
           type="submit"
           disabled={tutorState.finished || draft.trim() === ""}
-          className="rounded-full bg-primary px-6 py-2 font-semibold text-on-primary transition hover:bg-primary-hover disabled:opacity-50"
+          className={`${ui.button.primary} ml-auto`}
         >
           Check
         </button>

@@ -11,12 +11,13 @@
 
 import { useEffect, useState } from "react";
 import { Check, Mic, MicOff } from "lucide-react";
-import ChildNavbar from "@/components/ChildNavbar";
+import ChildPage from "@/components/ChildPage";
 import BudAvatar from "@/components/BudAvatar";
 import { useActiveChildId } from "@/app/child/ActiveChildProvider";
 import { getChild, setMyBudSettings } from "@/lib/children";
 import { BUD_IDS, BUDS, type BudId } from "@/lib/buds";
 import { stopReading } from "@/lib/voice/readAloud";
+import { ui } from "@/lib/ui";
 
 type Settings = {
   bud: BudId;
@@ -69,18 +70,12 @@ export default function SettingsPage() {
   }
 
   return (
-    <>
-      <ChildNavbar />
-
-      <main className="ml-sidebar min-h-screen bg-background px-8 pt-12 pb-16 text-foreground">
-        <div className="mx-auto max-w-3xl">
-          <h1 className="text-4xl font-extrabold">Settings</h1>
-          <p className="mt-1 text-lg text-muted">Pick your Bud and how Bud talks to you.</p>
-
-          {settings === null && !loadFailed && <p className="mt-8 text-lg text-muted">Loading your settings...</p>}
+    <ChildPage title="Settings" subtitle="Pick your Bud and how Bud talks to you.">
+        <div className="max-w-3xl">
+          {settings === null && !loadFailed && <p className="text-lg text-muted">Loading your settings...</p>}
 
           {loadFailed && (
-            <p className="mt-8 rounded-card bg-danger-soft p-4 text-danger">
+            <p className="rounded-2xl bg-danger-soft p-4 text-danger">
               We couldn&apos;t load your settings. Please refresh the page.
             </p>
           )}
@@ -88,8 +83,8 @@ export default function SettingsPage() {
           {settings !== null && (
             <>
               {/* ----- WHICH BUD ----- */}
-              <section className="mt-10" aria-labelledby="bud-heading">
-                <h2 id="bud-heading" className="text-2xl font-bold">
+              <section aria-labelledby="bud-heading">
+                <h2 id="bud-heading" className={ui.heading}>
                   Your Bud
                 </h2>
                 <div role="radiogroup" aria-labelledby="bud-heading" className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -103,8 +98,8 @@ export default function SettingsPage() {
                         aria-checked={picked}
                         disabled={saving}
                         onClick={() => save(id, settings.voiceOn)}
-                        className={`relative flex flex-col items-center rounded-card border-2 bg-surface p-6 text-center transition hover:-translate-y-0.5 hover:shadow-raised disabled:opacity-60 ${
-                          picked ? "border-primary" : "border-border"
+                        className={`relative flex flex-col items-center rounded-3xl border-2 border-b-8 bg-surface p-6 text-center transition hover:-translate-y-1 hover:shadow-raised active:translate-y-0.5 disabled:opacity-60 ${
+                          picked ? "border-primary border-b-primary-edge bg-primary-soft/40" : "border-border border-b-edge"
                         }`}
                       >
                         {picked && (
@@ -115,7 +110,7 @@ export default function SettingsPage() {
                         <span className="flex h-32 w-32 items-center justify-center rounded-full bg-primary-soft">
                           <BudAvatar bud={id} size={92} />
                         </span>
-                        <span className="mt-4 text-xl font-bold">{BUDS[id].name}</span>
+                        <span className="mt-4 font-display text-2xl font-bold">{BUDS[id].name}</span>
                         <span className="mt-1 text-sm font-semibold text-primary">{BUDS[id].voiceLabel}</span>
                         <span className="mt-2 text-muted">{BUDS[id].about}</span>
                       </button>
@@ -125,9 +120,9 @@ export default function SettingsPage() {
               </section>
 
               {/* ----- VOICE ON/OFF ----- */}
-              <section className="mt-10 flex items-center gap-6 rounded-card border border-border bg-surface p-6">
+              <section className={`${ui.card} mt-10 flex items-center gap-6 p-6`}>
                 <div className="flex-1">
-                  <h2 className="text-2xl font-bold">Bud&apos;s voice</h2>
+                  <h2 className={ui.heading}>Bud&apos;s voice</h2>
                   <p className="mt-1 text-muted">
                     {settings.voiceOn
                       ? "Bud says every answer out loud, once, as soon as it arrives."
@@ -142,8 +137,8 @@ export default function SettingsPage() {
                   aria-label="Bud's voice"
                   disabled={saving}
                   onClick={() => save(settings.bud, !settings.voiceOn)}
-                  className={`relative h-10 w-20 shrink-0 rounded-full transition disabled:opacity-60 ${
-                    settings.voiceOn ? "bg-primary" : "bg-border"
+                  className={`relative h-11 w-20 shrink-0 rounded-full border-b-4 transition disabled:opacity-60 ${
+                    settings.voiceOn ? "border-primary-edge bg-primary" : "border-edge bg-border"
                   }`}
                 >
                   <span
@@ -155,7 +150,7 @@ export default function SettingsPage() {
               </section>
 
               {/* ----- MICROPHONE (parent's choice, shown only) ----- */}
-              <section className="mt-4 flex items-center gap-4 rounded-card border border-border bg-surface-muted p-6">
+              <section className="mt-4 flex items-center gap-4 rounded-3xl border-2 border-dashed border-edge bg-surface-muted p-6">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface text-muted">
                   {settings.micAllowed ? <Mic aria-hidden="true" /> : <MicOff aria-hidden="true" />}
                 </span>
@@ -175,7 +170,6 @@ export default function SettingsPage() {
             </>
           )}
         </div>
-      </main>
-    </>
+    </ChildPage>
   );
 }

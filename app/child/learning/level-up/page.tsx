@@ -14,7 +14,11 @@
 
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
-import ChildNavbar from "@/components/ChildNavbar";
+import Image from "next/image";
+import { PartyPopper, Sprout } from "lucide-react";
+import ChildPage from "@/components/ChildPage";
+import { ui } from "@/lib/ui";
+import { SUBJECT_LOOK } from "@/lib/subjects";
 import { useActiveChildId } from "@/app/child/ActiveChildProvider";
 import { setSubjectLevel } from "@/lib/ai-profiles";
 import {
@@ -86,6 +90,13 @@ export default function LevelUpPage({
       }
       try {
         const topicsResult = await getTopicsForSubject(childId, subject);
+        // Level-up needs a calibrated level to move up from.
+        if (!topicsResult.calibrated) {
+          if (!stillHere) return;
+          setMessage("Do your first Challenge to find your level before taking a level-up test!");
+          setStage("locked");
+          return;
+        }
         const status = await getLevelUpStatus(
           childId,
           subject,
@@ -211,34 +222,28 @@ export default function LevelUpPage({
   const backLink = subject === null ? "/child/learning" : `/child/learning/${subject}`;
 
   return (
-    <>
-      <ChildNavbar />
-
-      {/* ml-sidebar = leave room for the side menu (same on every child page). */}
-      <main className="ml-sidebar min-h-screen bg-background p-8 text-foreground">
-        <div className="mx-auto max-w-3xl">
-          <h1 className="mb-6 text-4xl font-extrabold">
-            🌟 {subjectTitle} level-up test{testGrade !== null && `: Grade ${testGrade}`}
-          </h1>
+    <ChildPage
+      title={`${subjectTitle} level-up test${testGrade !== null ? `: Grade ${testGrade}` : ""}`}
+      subtitle="Show what you've learned to unlock the next grade."
+      picture={<Image src="/stickers/trophy.svg" alt="" width={72} height={72} unoptimized />}
+    >
+        <div className="max-w-3xl">
 
           {stage === "loading" && <p className="text-muted">Getting your test ready...</p>}
 
           {stage === "saving" && <p className="text-muted">Saving your result...</p>}
 
           {(stage === "locked" || stage === "error") && (
-            <section className="rounded-3xl border-2 border-b-8 border-border bg-surface p-8">
+            <section className={`${ui.card} p-8`}>
               <p className="text-lg">{message}</p>
-              <Link
-                href={backLink}
-                className="mt-6 inline-block rounded-full bg-primary px-6 py-2 font-semibold text-on-primary hover:bg-primary-hover"
-              >
+              <Link href={backLink} className={`${ui.button.primary} mt-6`}>
                 ← Back to {subjectTitle || "Learning"}
               </Link>
             </section>
           )}
 
           {stage === "questions" && question && (
-            <section className="rounded-3xl border-2 border-b-8 border-border bg-surface p-8">
+            <section className={`${ui.card} p-8`}>
               <p className="font-bold text-muted">
                 Question {currentQuestion + 1} of {questions.length}
               </p>
@@ -253,7 +258,7 @@ export default function LevelUpPage({
                 className="mt-3 h-3 rounded-full bg-surface-muted"
               >
                 <div
-                  className="h-3 rounded-full bg-amber-400"
+                  className={`h-3 rounded-full ${subject === null ? "bg-primary" : SUBJECT_LOOK[subject].bar}`}
                   style={{ width: `${((currentQuestion + 1) / questions.length) * 100}%` }}
                 />
               </div>
@@ -264,17 +269,17 @@ export default function LevelUpPage({
                 </p>
               )}
 
-              <h2 className="mt-6 text-2xl font-extrabold">{question.question}</h2>
+              <h2 className="mt-6 text-2xl font-bold">{question.question}</h2>
 
               {question.type === "multiple_choice" ? (
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
                   {Object.entries(question.choices ?? {}).map(([key, value]) => (
                     <label
                       key={key}
-                      className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-b-[5px] p-4 text-lg font-bold transition focus-within:ring-4 focus-within:ring-primary/30 ${
+                      className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-b-4 p-4 text-lg font-bold transition focus-within:ring-4 focus-within:ring-primary/30 ${
                         studentAnswer === key
                           ? "border-primary bg-primary-soft"
-                          : "border-border bg-surface hover:bg-surface-muted"
+                          : "border-border border-b-edge bg-surface hover:bg-surface-muted"
                       }`}
                     >
                       <input
@@ -306,7 +311,7 @@ export default function LevelUpPage({
                   placeholder="Enter your answer"
                   aria-label="Your answer"
                   maxLength={200}
-                  className="mt-5 w-full rounded-2xl border-2 border-border bg-surface p-4 text-lg focus:border-primary focus:outline-none"
+                  className={`${ui.input} mt-5`}
                 />
               )}
 
@@ -315,7 +320,7 @@ export default function LevelUpPage({
                   type="button"
                   onClick={nextQuestion}
                   disabled={!studentAnswer.trim()}
-                  className="rounded-2xl border-b-4 border-teal-900 bg-primary px-7 py-3 text-lg font-extrabold text-on-primary transition hover:bg-primary-hover active:translate-y-1 active:border-b-0 disabled:cursor-not-allowed disabled:opacity-50"
+                  className={ui.button.primary}
                 >
                   {currentQuestion < questions.length - 1 ? "Next question →" : "Finish"}
                 </button>
@@ -324,9 +329,19 @@ export default function LevelUpPage({
           )}
 
           {stage === "result" && (
-            <section className="rounded-3xl border-2 border-b-8 border-border bg-surface p-8 text-center">
-              <p className="text-6xl">{passed ? "🎉" : "🌱"}</p>
-              <h2 className="mt-4 text-3xl font-extrabold">
+            <section className={`${ui.card} p-8 text-center`}>
+              <span
+                className={`mx-auto flex h-20 w-20 items-center justify-center rounded-full ${
+                  passed ? "bg-amber-300 text-amber-950" : "bg-primary-soft text-primary"
+                }`}
+              >
+                {passed ? (
+                  <PartyPopper aria-hidden="true" size={40} strokeWidth={2.25} />
+                ) : (
+                  <Sprout aria-hidden="true" size={40} strokeWidth={2.25} />
+                )}
+              </span>
+              <h2 className="mt-4 text-3xl font-bold">
                 {passed ? `You're now Grade ${testGrade} in ${subjectTitle}!` : "Not quite yet!"}
               </h2>
               <p className="mt-2 text-lg text-muted">
@@ -335,16 +350,12 @@ export default function LevelUpPage({
                   : "That's okay, every try helps your brain grow. Practise a couple more topics and you can try again."}
               </p>
               <p className="mt-4 font-bold text-muted">Score: {percentage.toFixed(0)}%</p>
-              <Link
-                href={backLink}
-                className="mt-6 inline-block rounded-full bg-primary px-6 py-2 font-semibold text-on-primary hover:bg-primary-hover"
-              >
+              <Link href={backLink} className={`${ui.button.primary} mt-6`}>
                 Back to {subjectTitle}
               </Link>
             </section>
           )}
         </div>
-      </main>
-    </>
+    </ChildPage>
   );
 }
