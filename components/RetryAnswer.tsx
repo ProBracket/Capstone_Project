@@ -2,6 +2,8 @@
 "use client";
 
 import { useState } from "react";
+import { Lightbulb } from "lucide-react";
+import { ui } from "@/lib/ui";
 
 type RetryAnswerProps = {
   question: string;
@@ -51,22 +53,18 @@ export default function RetryAnswer({
   }
 
   return (
-    <section className="mx-auto max-w-2xl rounded-card border border-border bg-surface p-6 shadow-card">
-      <p className="text-sm font-semibold text-primary">
-        THINKFIRST • PRACTICE
-      </p>
-
-      <h2 className="mt-3 text-2xl font-bold text-foreground">
+    <section className={`${ui.card} mx-auto max-w-2xl p-8`}>
+      <h2 className="font-display text-3xl font-bold text-foreground">
         Try, learn, and try again
       </h2>
 
-      <p className="mt-4 text-lg text-foreground">
+      <p className="mt-4 text-xl font-bold text-foreground">
         {question}
       </p>
 
       <label
         htmlFor="student-answer"
-        className="mt-6 block text-sm font-semibold"
+        className="mt-6 block font-bold"
       >
         Your answer
       </label>
@@ -77,14 +75,14 @@ export default function RetryAnswer({
         onChange={(event) => setAnswer(event.target.value)}
         disabled={isCorrect}
         placeholder="Type your answer here"
-        className="mt-2 w-full rounded-control border border-border bg-surface px-4 py-3 text-foreground"
+        className={`${ui.input} mt-2`}
       />
 
       <button
         type="button"
         onClick={handleSubmit}
         disabled={!answer.trim() || isCorrect}
-        className="mt-4 rounded-control bg-primary px-6 py-3 font-semibold text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+        className={`${ui.button.primary} mt-4`}
       >
         {attempts.length === 0 ? "Submit Answer" : "Try Again"}
       </button>
@@ -92,7 +90,7 @@ export default function RetryAnswer({
       {feedback && (
         <div
           role="status"
-          className={`mt-5 rounded-control p-4 ${
+          className={`mt-5 rounded-2xl p-4 text-lg font-bold ${
             isCorrect
               ? "bg-success-soft text-success"
               : "bg-primary-soft text-primary"
@@ -103,15 +101,18 @@ export default function RetryAnswer({
       )}
 
       {showHint && !isCorrect && (
-        <div className="mt-4 rounded-control border border-border bg-surface-muted p-4">
-          <h3 className="font-semibold">💡 Hint</h3>
-          <p className="mt-2 text-sm">{hint}</p>
+        <div className="mt-4 rounded-2xl border-2 border-amber-300 bg-amber-50 p-4">
+          <h3 className="flex items-center gap-2 font-bold text-amber-900">
+            <Lightbulb aria-hidden="true" size={20} />
+            Hint
+          </h3>
+          <p className="mt-2">{hint}</p>
         </div>
       )}
 
       {attempts.length > 0 && (
         <div className="mt-6">
-          <h3 className="font-semibold">
+          <h3 className="font-bold">
             Your previous attempts
           </h3>
 
@@ -126,7 +127,7 @@ export default function RetryAnswer({
       <button
         type="button"
         onClick={handleReset}
-        className="mt-6 text-sm font-medium text-primary underline"
+        className={`${ui.button.smallSecondary} mt-6`}
       >
         Restart question
       </button>

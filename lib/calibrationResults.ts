@@ -21,6 +21,23 @@ function storageKey(childId: string): string {
   return `calibration-results-${childId}`;
 }
 
+function laterKey(childId: string): string {
+  return `calibration-later-${childId}`;
+}
+
+/** The child pressed "Do it later": stop sending them to the test
+ * automatically. It waits for them in Learning → Challenge.
+ * Saved on this device only.
+ */
+export function chooseCalibrationLater(childId: string) {
+  localStorage.setItem(laterKey(childId), "yes");
+}
+
+/** true if the child already chose "Do it later" on this device. */
+export function choseCalibrationLater(childId: string): boolean {
+  return localStorage.getItem(laterKey(childId)) === "yes";
+}
+
 // Called once all 3 subjects are done. error is null if it saved.
 export async function saveCalibrationResults(
   childId: string,
@@ -77,6 +94,8 @@ export async function resetCalibration(
     }
     
     localStorage.removeItem(storageKey(childId));
+    // Redo calibration → offer the test again on the next visit.
+    localStorage.removeItem(laterKey(childId));
     return { error: null };
   } catch {
     return { error: "Could not reset the calibration. Please try again." };

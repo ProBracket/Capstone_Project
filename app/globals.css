@@ -11,11 +11,13 @@
 
 /* Lines */
 --border: #e5e2db;
+--edge: #d6d1c6; /* the thick bottom edge of chunky white cards */
 
 /* Brand */
 --primary: #0f766e; /*buttons, links, active nav */
 --primary-hover: #115e59;
 --primary-soft: #ccfbf1; /*light tint for badges/highlights */
+--primary-edge: #134e4a; /* the thick bottom edge of chunky teal buttons/cards */
 --on-primary: #ffffff;
 
 /* feedback */
@@ -38,6 +40,8 @@
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-soft: var(--primary-soft);
+  --color-primary-edge: var(--primary-edge);
+  --color-edge: var(--edge);
   --color-on-primary: var(--on-primary);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
@@ -49,6 +53,7 @@
   /* Fonts (loaded in app/layout.tsx) */
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-fredoka); /* headings: font-display */
 }
 
 @theme {
@@ -82,69 +87,13 @@
     font-family: var(--font-sans), system-ui, sans-serif;
   }
 
+  /* Every heading uses the rounded playful font. */
   h1, h2, h3 {
-    letter-spacing: -0.01em;
+    font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
   }
   
   :focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
   }
-}
-/* ThinkFirst practice quiz */
-.practice-quiz {
-  background-color: #f8f7f4;
-  color: #173533;
-  color-scheme: light;
-}
-
-.practice-quiz section,
-.practice-quiz input {
-  background-color: #ffffff;
-  border-color: #b8d5cf;
-}
-
-.practice-quiz .text-foreground {
-  color: #173533;
-}
-
-.practice-quiz .text-primary {
-  color: #0f766e;
-}
-
-.practice-quiz .text-muted {
-  color: #49615c;
-}
-
-.practice-quiz .bg-primary {
-  background-color: #0f766e;
-  color: #ffffff;
-}
-
-.practice-quiz .bg-primary:hover:enabled {
-  background-color: #115e59;
-}
-
-.practice-quiz .bg-primary:disabled {
-  background-color: #ceddd9;
-  color: #425650;
-  opacity: 1;
-}
-
-.practice-quiz .bg-primary-soft {
-  background-color: #ccfbf1;
-}
-
-.practice-quiz .bg-success-soft {
-  background-color: #dcfce7;
-  color: #166534;
-}
-
-.practice-quiz .bg-surface-muted {
-  background-color: #fff4cc;
-  border-color: #e6c968;
-}
-
-.practice-quiz :focus-visible {
-  outline-color: #0f766e;
 }

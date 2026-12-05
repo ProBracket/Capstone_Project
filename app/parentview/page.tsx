@@ -16,6 +16,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { FileText, Lock, LogOut, MessagesSquare, Settings, ShieldCheck, Sprout, UserRound, Users, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { getCurrentUser, onSignInOrOut, signOut } from "@/lib/auth";
@@ -27,6 +28,7 @@ import ChildPinScreen from "./ChildPinScreen";
 import ChildProfiles from "./ChildProfiles";
 import ChatHistory from "./ChatHistory";
 import ParentProfile from "./ParentProfile";
+import { ui } from "@/lib/ui";
 
 const TERMS_VERSION = "draft-sprint3-v1";
 const CONSENT_VERSION = "draft-sprint3-v1";
@@ -39,6 +41,54 @@ type Screen =
   | "child-profiles"
   | "transcripts" | "terms" | "consent"
   | "child-pin"; // a child's picture PIN
+
+// The Parent Dashboard's tiles: same chunky style as the child pages.
+const DASHBOARD_TILES: { screen: Screen; title: string; text: string; Icon: LucideIcon; colour: string }[] = [
+  {
+    screen: "parent-profile",
+    title: "Parent Profile",
+    text: "Your name, email and PIN.",
+    Icon: UserRound,
+    colour: "bg-amber-200 border-amber-400 text-amber-950",
+  },
+  {
+    screen: "child-profiles",
+    title: "Child Profiles",
+    text: "Add children, grades, mic and locks.",
+    Icon: Users,
+    colour: "bg-sky-200 border-sky-400 text-sky-950",
+  },
+  {
+    screen: "transcripts",
+    title: "Conversation Transcripts",
+    text: "Read your children's chats with Bud.",
+    Icon: MessagesSquare,
+    colour: "bg-pink-200 border-pink-400 text-pink-950",
+  },
+  {
+    screen: "consent",
+    title: "Consent & Privacy",
+    text: "What ThinkFirst stores.",
+    Icon: ShieldCheck,
+    colour: "bg-teal-200 border-teal-400 text-teal-950",
+  },
+  {
+    screen: "terms",
+    title: "Terms & Conditions",
+    text: "The rules for using ThinkFirst.",
+    Icon: FileText,
+    colour: "bg-violet-200 border-violet-400 text-violet-950",
+  },
+];
+
+// Colours for the profile picker's letter avatars.
+const AVATAR_COLOURS = [
+  "bg-amber-200 text-amber-900",
+  "bg-sky-200 text-sky-900",
+  "bg-pink-200 text-pink-900",
+  "bg-teal-200 text-teal-900",
+  "bg-violet-200 text-violet-900",
+];
 
 export default function ParentView() {
   // tool to go to another page in code
@@ -172,12 +222,15 @@ export default function ParentView() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F8F7F4] px-4 py-8 text-[#1F2937]">
+    <main className="min-h-screen bg-background px-4 py-8 text-foreground">
       <div className="mx-auto max-w-3xl">
         {/* Header */}
         <header className="mb-6 flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-[#0F766E]">ThinkFirst</h1>
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl border-b-4 border-primary-edge bg-primary text-on-primary">
+              <Sprout aria-hidden="true" size={24} strokeWidth={2.25} />
+            </span>
+            <h1 className="font-display text-3xl font-bold text-foreground">ThinkFirst</h1>
           </div>
 
           {user &&
@@ -187,29 +240,15 @@ export default function ParentView() {
                 onClick={() => void openSettings()}
                 aria-label="Open parent settings"
                 title="Parent settings"
-                className="rounded-md border border-slate-300 bg-white p-2 hover:bg-slate-50"
+                className="rounded-xl border-2 border-b-4 border-border border-b-edge bg-surface p-2 text-foreground transition hover:bg-surface-muted active:translate-y-0.5"
               >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" />
-                  <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.86 1.86-.06-.06A1.7 1.7 0 0 0 16 18.4a1.7 1.7 0 0 0-1 .8l-.04.1h-2.64l-.04-.1a1.7 1.7 0 0 0-1-.8 1.7 1.7 0 0 0-1.88.34l-.06.06-1.86-1.86.06-.06A1.7 1.7 0 0 0 7.88 15a1.7 1.7 0 0 0-.8-1l-.1-.04v-2.64l.1-.04a1.7 1.7 0 0 0 .8-1 1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.86-1.86.06.06A1.7 1.7 0 0 0 11.28 6a1.7 1.7 0 0 0 1-.8l.04-.1h2.64l.04.1a1.7 1.7 0 0 0 1 .8 1.7 1.7 0 0 0 1.88-.34l.06-.06 1.86 1.86-.06.06A1.7 1.7 0 0 0 19.4 9.4a1.7 1.7 0 0 0 .8 1l.1.04v2.64l-.1.04a1.7 1.7 0 0 0-.8 1Z" />
-                </svg>
+                <Settings aria-hidden="true" size={22} strokeWidth={2.25} />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={goHome}
-                className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50"
+                className={ui.button.smallSecondary}
               >
                 Back to Home
               </button>
@@ -217,22 +256,22 @@ export default function ParentView() {
         </header>
 
         {error && (
-          <p role="alert" className="mb-6 rounded-md bg-red-50 p-3 text-sm text-red-700">
+          <p role="alert" className="mb-6 rounded-2xl bg-danger-soft p-3 font-semibold text-danger">
             {error}
           </p>
         )}
 
         {/* Three states: loading → not signed in → parent screens */}
         {loading ? (
-          <p className="text-slate-600">Loading...</p>
+          <p className="text-muted">Loading...</p>
         ) : !user ? (
-          <section className="rounded-2xl border border-[#E5E2DB] bg-white p-6 shadow-sm text-center">
-            <p className="text-slate-700">
+          <section className={`${ui.card} p-8 text-center`}>
+            <p className="text-foreground">
               Please log in to see your children&apos;s profiles.
             </p>
             <Link
               href="/login"
-              className="mt-4 inline-block rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
+              className={`${ui.button.small} mt-4`}
             >
               Log in
             </Link>
@@ -241,41 +280,44 @@ export default function ParentView() {
           <>
             {/* Profile picker */}
             {screen === "home" && (
-              <section className="rounded-2xl border border-[#E5E2DB] bg-white p-6 shadow-sm">
-                <h2 className="text-center text-xl font-semibold">
+              <section className={`${ui.card} p-8`}>
+                <h2 className="text-center font-display text-2xl font-bold">
                   Who&apos;s learning today?
                 </h2>
 
-                <p className="mt-1 mb-6 text-center text-sm text-slate-500">
+                <p className="mt-1 mb-8 text-center text-lg text-muted">
                   {profiles.length === 0
                     ? "No child profiles yet. Add your first child to get started."
                     : "Choose a child profile to continue learning."}
                 </p>
 
                 <div className="flex flex-wrap justify-center gap-4">
-                  {profiles.map((child) => (
+                  {profiles.map((child, index) => (
                     <button
                       key={child.id}
                       type="button"
                       onClick={() => pickChild(child)}
-                      className="flex w-32 flex-col items-center rounded-md border border-slate-200 p-4 hover:bg-slate-50"
+                      className={`${ui.cardLink} flex w-36 flex-col items-center p-5`}
                     >
                       {/* First letter of the name as a simple avatar */}
                       <span
-                        className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-lg font-medium text-slate-600"
+                        className={`flex h-16 w-16 items-center justify-center rounded-full font-display text-3xl font-bold ${AVATAR_COLOURS[index % AVATAR_COLOURS.length]}`}
                         aria-hidden="true"
                       >
                         {child.name.charAt(0).toUpperCase()}
                       </span>
 
-                      <h3 className="mt-3 font-medium">{child.name}</h3>
+                      <h3 className="mt-3 text-lg font-bold">{child.name}</h3>
 
-                      <p className="text-sm text-slate-500">
+                      <p className="text-sm text-muted">
                         {gradeLabel(child.grade)}
                       </p>
 
                       {lockedIds.includes(child.id) && (
-                        <span className="mt-1 text-xs text-slate-500">🔒 Locked</span>
+                        <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-xs font-bold text-muted">
+                          <Lock aria-hidden="true" size={12} strokeWidth={2.5} />
+                          Locked
+                        </span>
                       )}
                     </button>
                   ))}
@@ -298,74 +340,43 @@ export default function ParentView() {
 
             {/* Parent Dashboard */}
             {screen === "dashboard" && (
-              <section className="rounded-2xl border border-[#E5E2DB] bg-white p-6 shadow-sm">
-                <h2 className="text-xl font-semibold">Parent Dashboard</h2>
+              <section className={`${ui.card} p-8`}>
+                <h2 className="font-display text-3xl font-bold">Parent Dashboard</h2>
 
-                <p className="mt-1 mb-6 text-sm text-slate-500">
+                <p className="mt-1 mb-6 text-lg text-muted">
                   Manage your ThinkFirst family settings.
                 </p>
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => setScreen("parent-profile")}
-                    className="rounded-xl border border-[#E5E2DB] p-5 text-left bg-amber-100 hover:bg-amber-200"
-                  >
-                    <span aria-hidden="true" className="mb-3 block text-3xl">👤</span><h3 className="font-medium">Parent Profile</h3>
-                    <p className="mt-1 text-sm text-slate-500">
-                      View and edit your account information.
-                    </p>
-                  </button>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {DASHBOARD_TILES.map(({ screen: target, title, text, Icon, colour }) => (
+                    <button
+                      key={target}
+                      type="button"
+                      onClick={() => setScreen(target)}
+                      className={`flex items-center gap-4 rounded-3xl border-b-8 p-5 text-left transition hover:-translate-y-1 hover:shadow-raised active:translate-y-0.5 ${colour}`}
+                    >
+                      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/60">
+                        <Icon aria-hidden="true" size={28} strokeWidth={2.25} />
+                      </span>
+                      <span>
+                        <span className="block font-display text-xl font-bold">{title}</span>
+                        <span className="mt-0.5 block text-sm font-semibold opacity-80">{text}</span>
+                      </span>
+                    </button>
+                  ))}
 
                   <button
-                    type="button"
-                    onClick={() => setScreen("child-profiles")}
-                    className="rounded-xl border border-[#E5E2DB] p-5 text-left bg-sky-100 hover:bg-sky-200"
-                  >
-                    <span aria-hidden="true" className="mb-3 block text-3xl">👨‍👩‍👧</span><h3 className="font-medium">Child Profiles</h3>
-                    <p className="mt-1 text-sm text-slate-500">
-                      View your children and add a new child.
-                    </p>
-                  </button>
-
-                  <button
-                     type="button"
-                      onClick={() => setScreen("transcripts")}
-                     className="rounded-xl border border-[#E5E2DB] p-5 text-left bg-pink-100 hover:bg-pink-200"
-                  >
-                    <span aria-hidden="true" className="mb-3 block text-3xl">💬</span><h3 className="font-medium">Conversation Transcripts</h3>
-
-                    <p className="mt-1 text-sm text-slate-500">
-                       View conversations between your children and Bud.
-                    </p>
-                  </button>
-
-                  <button
-  type="button"
-  onClick={() => setScreen("consent")}
-  className="rounded-xl border border-teal-200 bg-teal-100 p-5 text-left hover:bg-teal-200"
->
-  <span aria-hidden="true" className="mb-3 block text-3xl">🛡️</span><h3 className="font-semibold">Parental Consent &amp; Privacy</h3>
-  <p className="mt-1 text-sm">Review what data ThinkFirst stores.</p>
-</button>
-
-<button
-  type="button"
-  onClick={() => setScreen("terms")}
-  className="rounded-xl border border-teal-200 bg-teal-100 p-5 text-left hover:bg-teal-200"
->
-  <span aria-hidden="true" className="mb-3 block text-3xl">📋</span><h3 className="font-semibold">Terms &amp; Conditions</h3>
-  <p className="mt-1 text-sm">Read the application terms.</p>
-</button>
-<button
                     type="button"
                     onClick={() => void handleSignOut()}
-                    className="rounded-md border border-slate-200 p-4 text-left hover:bg-slate-50"
+                    className={`${ui.cardLink} flex items-center gap-4 p-5 text-left`}
                   >
-                    <span aria-hidden="true" className="mb-3 block text-3xl">🚪</span><h3 className="font-medium text-red-700">Log Out</h3>
-                    <p className="mt-1 text-sm text-slate-500">
-                      Sign out of your parent account.
-                    </p>
+                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-danger-soft text-danger">
+                      <LogOut aria-hidden="true" size={28} strokeWidth={2.25} />
+                    </span>
+                    <span>
+                      <span className="block font-display text-xl font-bold text-danger">Log out</span>
+                      <span className="mt-0.5 block text-sm text-muted">Sign out of your parent account.</span>
+                    </span>
                   </button>
                 </div>
               </section>
@@ -381,8 +392,8 @@ export default function ParentView() {
 
             {/* TERMS & CONDITIONS */}
         {screen === "terms" && (
-          <section className="rounded-2xl border border-[#E5E2DB] bg-white p-6 shadow-sm">
-            <h2 className="mb-2 text-2xl font-bold">
+          <section className={`${ui.card} p-8`}>
+            <h2 className="mb-2 font-display text-3xl font-bold">
               ThinkFirst Terms &amp; Conditions
             </h2>
 
@@ -391,7 +402,7 @@ export default function ParentView() {
               before public use.
             </p>
 
-            <div className="space-y-4 leading-relaxed text-[#374151]">
+            <div className="space-y-4 leading-relaxed text-foreground">
               <p>
                 <strong>1. Educational Purpose.</strong>{" "}
                 ThinkFirst supports literacy, mathematics, science,
@@ -432,7 +443,7 @@ export default function ParentView() {
 
             <button
               type="button"
-              className="mt-7 text-[#0F766E] underline"
+              className={`${ui.button.smallSecondary} mt-7`}
               onClick={() => setScreen("dashboard")}
             >
               Back
@@ -442,8 +453,8 @@ export default function ParentView() {
 
         {/* PARENTAL CONSENT */}
         {screen === "consent" && (
-          <section className="rounded-2xl border border-[#E5E2DB] bg-white p-6 shadow-sm">
-            <h2 className="mb-2 text-2xl font-bold">
+          <section className={`${ui.card} p-8`}>
+            <h2 className="mb-2 font-display text-3xl font-bold">
               Parental Consent &amp; Privacy
             </h2>
 
@@ -452,7 +463,7 @@ export default function ParentView() {
               handling before release.
             </p>
 
-            <div className="space-y-4 leading-relaxed text-[#374151]">
+            <div className="space-y-4 leading-relaxed text-foreground">
               <p>
                 <strong>1. Parent Account Data.</strong>{" "}
 ThinkFirst uses Supabase Authentication to manage
@@ -503,7 +514,7 @@ This application is an educational prototype.
 
             <button
               type="button"
-              className="mt-7 text-[#0F766E] underline"
+              className={`${ui.button.smallSecondary} mt-7`}
               onClick={() => setScreen("dashboard")}
             >
               Back
@@ -538,7 +549,7 @@ This application is an educational prototype.
           </>
         )}
 
-        <footer className="mt-8 text-center text-sm text-slate-500">
+        <footer className="mt-8 text-center text-sm text-muted">
           ThinkFirst — Don&apos;t answer first. Think first.
         </footer>
       </div>

@@ -7,6 +7,7 @@
  */
 import { LESSON_FRAMEWORK } from "@/lib/learning_framework";
 import { getAIProfile } from "@/lib/ai-profiles";
+import { getChild } from "@/lib/children";
 
 export async function getTopicsForSubject(
   childId: string,
@@ -14,8 +15,25 @@ export async function getTopicsForSubject(
 ) {
   const { data: profile, error } = await getAIProfile(childId);
 
-  if (error || !profile) {
-    throw new Error("AI profile not found");
+  // .single() reports "no row found" as error code PGRST116. That just means
+  // calibration isn't done yet ("Do it later"). Any other error is a real problem.
+  if (error && error.code !== "PGRST116") {
+    throw error;
+  }
+
+  if (!profile) {
+    // No calibration yet: use the child's school grade for now.
+    const { data: child } = await getChild(childId);
+    if (!child) {
+      throw new Error("Child not found");
+    }
+    const frameworkGrade = Math.min(Math.max(child.grade, 4), 9);
+    return {
+      level: child.grade,
+      frameworkGrade,
+      topics: LESSON_FRAMEWORK[subject][frameworkGrade as 4 | 5 | 6 | 7 | 8 | 9],
+      calibrated: false, // still using the school grade
+    };
   }
 
   let level: number;
@@ -48,5 +66,6 @@ export async function getTopicsForSubject(
     level,
     frameworkGrade,
     topics,
+    calibrated: true,
   };
 }

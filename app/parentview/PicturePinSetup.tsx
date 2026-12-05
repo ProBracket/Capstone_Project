@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PIN_LENGTH, PIN_PICTURES } from "@/lib/pinPictures";
+import { ui } from "@/lib/ui";
 
 type Props = {
     childName: string;
@@ -39,20 +40,20 @@ export default function PicturePinSetup({childName, saving, onDone, onCancel }: 
     }
 
     return (
-        <div className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-4">
+        <div className="mt-3 rounded-xl border border-border bg-surface-muted p-4">
             <p className="font-medium">
                 {firstRound
                 ? "Now tap the same 3 pictures again."
             : `Let ${childName} tap ${PIN_LENGTH} pictures, in order.` }
             </p>
 
-            {hint && <p role="alert" className="mt-1 text-sm text-red-700">{hint}</p>}
+            {hint && <p role="alert" className="mt-1 text-sm text-danger">{hint}</p>}
 
             <div className="mt-3 flex gap-2" aria-label={`${picks.length} of ${PIN_LENGTH} picked`}>
                 {Array.from({ length: PIN_LENGTH }, (_, i) => (
                     <span
                         key={i}
-                        className={`h-3 w-3 rounded-full ${i < picks.length ? "bg-slate-900" : "bg-slate-300"}`}
+                        className={`h-3 w-3 rounded-full ${i < picks.length ? "bg-primary" : "bg-border"}`}
                         />
                 ))}
             </div>
@@ -65,7 +66,7 @@ export default function PicturePinSetup({childName, saving, onDone, onCancel }: 
                         onClick={() => handleTap(picture.id)}
                         disabled={saving}
                         aria-label={picture.label}
-                        className="rounded-md border border-slate-200 bg-white py-3 text-4xl hover:bg-slate-100 disabled:opacity-50"
+                        className="rounded-2xl border-2 border-b-4 border-border border-b-edge bg-surface py-3 text-4xl transition hover:bg-surface-muted active:translate-y-0.5 disabled:opacity-50"
                         >
                             {picture.emoji}
                         </button>
@@ -77,7 +78,7 @@ export default function PicturePinSetup({childName, saving, onDone, onCancel }: 
                     type="button"
                     onClick={() => setPicks((current) => current.slice(0, -1))}
                     disabled={saving || picks.length === 0}
-                    className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50 disabled:opacity-50"
+                    className={ui.button.smallSecondary}
                     >
                         Undo
                     </button>
@@ -86,11 +87,11 @@ export default function PicturePinSetup({childName, saving, onDone, onCancel }: 
                     type="button"
                     onClick={onCancel}
                     disabled={saving}
-                    className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50 disabled:opacity-50"
+                    className={ui.button.smallSecondary}
                     >
                         Cancel
                     </button>
-                    {saving && <span className="self-center text-sm text-slate-500"> Saving...</span>}
+                    {saving && <span className="self-center text-sm text-muted"> Saving...</span>}
             </div>
         </div>
     );
