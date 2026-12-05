@@ -224,7 +224,7 @@ export default function ChatPage() {
                 type="button"
                 onClick={startNewChat}
                 disabled={thinking}
-                className="w-full rounded-full bg-primary px-4 py-2 font-semibold text-on-priamry transition hover:bg-primary-hover disabled: opacity-50"
+                className="w-full rounded-full bg-primary px-4 py-2 font-semibold text-on-primary transition hover:bg-primary-hover disabled:opacity-50"
                 >
                   + New Chat
                 </button>
@@ -253,7 +253,7 @@ export default function ChatPage() {
                   <span className="block truncate font-medium text-foreground">
                     {chat.summary ?? "New Chat"}
                   </span>
-                  <span className="block text-sx text-muted">{chatDate(chat.started_at)}</span>
+                  <span className="block text-xs text-muted">{chatDate(chat.started_at)}</span>
                 </button>
               ))}
             </div>
@@ -328,16 +328,16 @@ export default function ChatPage() {
                   //child: right side.
                   <div
                     key={index}
-                    className="self-end max-w[75%] rounded-2xl rounded-br-md bg-primary px-4 py-3 text-lg text-on-primary whitespace-pre-line"
+                    className="self-end max-w-[75%] rounded-2xl rounded-br-md bg-primary px-4 py-3 text-lg text-on-primary whitespace-pre-line"
                     >
                       {message.text}
                     </div>
                 ) : (
-                  <div key={index} className="flex max-w-[80%] items0end gap-2 self-start">
+                  <div key={index} className="flex max-w-[80%] items-end gap-2 self-start">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft">
                       <BudAvatar bud={bud} size={22} />
                     </div>
-                    <div className="rounded-2xl rounded-bl-md bg-surfafce-muted px-4 py-4 text-lg text-foreground whitespace-pre-line">
+                    <div className="rounded-2xl rounded-bl-md bg-surface-muted px-4 py-4 text-lg text-foreground whitespace-pre-line">
                       {message.text}
                     </div>
                   </div>
@@ -374,7 +374,7 @@ export default function ChatPage() {
               <button
                 type="submit"
                 disabled={thinking || loadingChat || draft.trim() === ""}
-                className="rounded-full bg-primary px-6 py-3 font-semibold text-on-priamry transition hover:bg-primary-hover disabled:opacity-50"
+                className="rounded-full bg-primary px-6 py-3 font-semibold text-on-primary transition hover:bg-primary-hover disabled:opacity-50"
                 >
                   Send
                 </button>
