@@ -436,8 +436,9 @@ export default function ChildProfiles({
 
           {/* Explains to the parent what the switch does (informed consent) */}
           <p className="text-xs text-slate-500">
-            🎤 Microphone lets your child talk to their tutor instead of typing.
-            Only the text of what they say is saved, never the recording.
+            🎤 Microphone lets your child talk to their tutor instead of typing. The mic is on only
+            while your child taps it. Their voice is turned into text on this device and is never
+            sent or saved. Only the text they choose to send is kept in the transcript.
           </p>
         </div>
       )}

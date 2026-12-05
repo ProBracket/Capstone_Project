@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "@marsidev/react-turnstile": "^1.6.3",
     "@supabase/supabase-js": "^2.117.2",
     "lucide-react": "^1.77.0",

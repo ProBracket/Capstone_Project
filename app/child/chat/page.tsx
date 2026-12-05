@@ -1,10 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import ChildNavbar from "@/components/ChildNavbar";
+import BudAvatar from "@/components/BudAvatar";
+import MicButton from "@/components/MicButton";
 import { useActiveChildId } from "../ActiveChildProvider";
 import { authHeaders } from "@/lib/authHeaders";
 import { getConversations, getMessages, type Conversation } from "@/lib/conversations";
+import { getChild, setMyBudSettings } from "@/lib/children";
+import { readAloud, stopReading } from "@/lib/voice/readAloud";
+import { BUDS, DEFAULT_BUD, type BudId } from "@/lib/buds";
 import { TUTOR_NAME } from "@/lib/tutor";
 
 type ChatMessage = {
@@ -38,6 +44,12 @@ export default function ChatPage() {
   const [draft, setDraft] = useState("");
   const [thinking, setThinking] = useState(false);
   const [loadingChat, setLoadingChat] = useState(false);
+  // Voice: the 🎤 shows only if the parent switched the microphone on.
+  const [micAllowed, setMicAllowed] = useState(false);
+  // The child's own choices from Settings: which Bud, and is Bud's voice on?
+  const [bud, setBud] = useState<BudId>(DEFAULT_BUD);
+  const [voiceOn, setVoiceOn] = useState(true);
+  const [voiceSaveFailed, setVoiceSaveFailed] = useState(false);
   const lastOpened = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -65,8 +77,56 @@ export default function ChatPage() {
     };
   }, [childId]);
 
+  // The microphone (parent's switch, Parent dashboard → Child Profiles)
+  // and the child's own Bud settings (Settings page).
+  useEffect(() => {
+    let closed = false;
+    getChild(childId).then(({ data, error }) => {
+      if (closed) return;
+      if (error || !data) {
+        console.error("Could not load the child's settings:", error);
+        return;
+      }
+      setMicAllowed(data.voice_enabled === true);
+      setBud(data.bud_character);
+      setVoiceOn(data.bud_voice_on);
+    });
+    return () => {
+      closed = true;
+    };
+  }, [childId]);
+
+  /** Voice On/Off in the header. Saved on the child's profile, like in Settings. */
+  async function switchVoice() {
+    const next = !voiceOn;
+    if (!next) stopBud();
+    setVoiceOn(next);
+    setVoiceSaveFailed(false);
+    const { error } = await setMyBudSettings(bud, next);
+    if (error) {
+      console.error("Could not save the voice setting:", error);
+      setVoiceOn(!next); // put the switch back: it wasn't saved
+      setVoiceSaveFailed(true);
+    }
+  }
+
+  // Stop Bud talking when the child leaves the page.
+  useEffect(() => stopReading, []);
+
+  function stopBud() {
+    stopReading();
+  }
+
+
+  /** Words from the 🎤 go into the text box, so the child can check them first. */
+  function addSpokenText(text: string) {
+    setDraft((previous) => (previous.trim() === "" ? text : `${previous.trim()} ${text}`).slice(0, MAX_MESSAGE_LENGTH));
+    inputRef.current?.focus();
+  }
+
   async function openChat(conversationId: string) {
     if (thinking || conversationId === activeId) return;
+    stopBud();
     lastOpened.current = conversationId;
 
     setActiveId(conversationId);
@@ -87,6 +147,7 @@ export default function ChatPage() {
 
   function startNewChat() {
     if (thinking) return;
+    stopBud();
     lastOpened.current = null;
     setActiveId(null);
     setMessages([]);
@@ -111,6 +172,7 @@ export default function ChatPage() {
     setThinking(true);
 
     let reply = OOPS_REPLY;
+    let savedIn: string | null = null; // the chat the reply was saved in
 
     try {
       const response = await fetch("/api/bud/chat", {
@@ -121,6 +183,7 @@ export default function ChatPage() {
       if (response.ok) {
         const data: { conversationId: string; reply: string } = await response.json();
         reply = data.reply;
+        savedIn = data.conversationId;
         if (activeId === null) {
           setActiveId(data.conversationId);
           lastOpened.current = data.conversationId;
@@ -134,6 +197,13 @@ export default function ChatPage() {
     setMessages((previous) => previous.concat({ role: "assistant", text: reply }));
     setThinking(false);
     inputRef.current?.focus();
+
+    // Voice on: Bud says the reply out loud once, straight away. There's no
+    // replay button; switching Voice off stops Bud mid-sentence.
+    // (conversationId null = an error reply that wasn't saved: browser voice.)
+    if (voiceOn) {
+      readAloud(savedIn, reply, bud);
+    }
   }
 
   useEffect(() => {
@@ -154,7 +224,7 @@ export default function ChatPage() {
                 type="button"
                 onClick={startNewChat}
                 disabled={thinking}
-                className="w-full rounded-full bg-primary px-4 py-2 font-semibold text-on-priamry transition hover:bg-primary-hover disabled: opacity-50"
+                className="w-full rounded-full bg-primary px-4 py-2 font-semibold text-on-primary transition hover:bg-primary-hover disabled:opacity-50"
                 >
                   + New Chat
                 </button>
@@ -183,7 +253,7 @@ export default function ChatPage() {
                   <span className="block truncate font-medium text-foreground">
                     {chat.summary ?? "New Chat"}
                   </span>
-                  <span className="block text-sx text-muted">{chatDate(chat.started_at)}</span>
+                  <span className="block text-xs text-muted">{chatDate(chat.started_at)}</span>
                 </button>
               ))}
             </div>
@@ -191,20 +261,46 @@ export default function ChatPage() {
 
           <div className="flex min-w-0 flex-1 flex-col">
             <header className="flex items-center gap-4 border-b border-border px-6 py-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-2xl">
-                🌱
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft">
+                <BudAvatar bud={bud} size={34} />
                 </div>
                 <div>
-                  <h1 className="texet-xl font-bold text-foreground">{TUTOR_NAME}</h1>
-                  <p className="text-sm text-muted">Your Think First learning buddy</p>
+                  <h1 className="text-xl font-bold text-foreground">{BUDS[bud].name}</h1>
+                  <Link href="/child/settings" className="text-sm text-muted underline-offset-2 hover:text-primary hover:underline">
+                    Change your Bud
+                  </Link>
+                </div>
+                <div className="ml-auto flex flex-col items-end gap-1">
+                  {/* Bud's voice on/off (also in Settings) */}
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={voiceOn}
+                    onClick={switchVoice}
+                    className="flex items-center gap-2 rounded-full border border-border bg-surface-muted py-1 pl-3 pr-1 text-sm font-semibold text-foreground transition hover:border-primary"
+                  >
+                    Voice
+                    <span
+                      className={`rounded-full px-3 py-1 transition ${
+                        voiceOn ? "bg-primary text-on-primary" : "bg-surface text-muted"
+                      }`}
+                    >
+                      {voiceOn ? "On" : "Off"}
+                    </span>
+                  </button>
+                  {voiceSaveFailed ? (
+                    <p className="text-xs text-danger">Couldn&apos;t save that. Try again.</p>
+                  ) : (
+                    voiceOn && <p className="text-xs text-muted">🔊 {TUTOR_NAME}&apos;s voice is made by AI</p>
+                  )}
                 </div>
             </header>
 
             <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-6 py-6">
               {messages.length === 0 && !loadingChat && (
                 <div className =" m-auto flex max-w-md flex-col items-center text-center">
-                  <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-primary-soft text-5xl">
-                    🌱
+                  <div className="mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-primary-soft">
+                    <BudAvatar bud={bud} size={66} />
                   </div>
                   <h2 className="text-2xl font-bold text-foreground">Hi! I&apos;m {TUTOR_NAME}</h2>
                   <p className="mt-2 text-lg text-muted">
@@ -232,16 +328,16 @@ export default function ChatPage() {
                   //child: right side.
                   <div
                     key={index}
-                    className="self-end max-w[75%] rounded-2xl rounded-br-md bg-primary px-4 py-3 text-lg text-on-primary whitespace-pre-line"
+                    className="self-end max-w-[75%] rounded-2xl rounded-br-md bg-primary px-4 py-3 text-lg text-on-primary whitespace-pre-line"
                     >
                       {message.text}
                     </div>
                 ) : (
-                  <div key={index} className="flex max-w-[80%] items0end gap-2 self-start">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-base">
-                      🌱
+                  <div key={index} className="flex max-w-[80%] items-end gap-2 self-start">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft">
+                      <BudAvatar bud={bud} size={22} />
                     </div>
-                    <div className="rounded-2xl rounded-bl-md bg-surfafce-muted px-4 py-4 text-lg text-foreground whitespace-pre-line">
+                    <div className="rounded-2xl rounded-bl-md bg-surface-muted px-4 py-4 text-lg text-foreground whitespace-pre-line">
                       {message.text}
                     </div>
                   </div>
@@ -250,8 +346,8 @@ export default function ChatPage() {
 
                 {thinking && (
                   <div className="flex items-end gap-2 self-start">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-base">
-                      🌱
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft">
+                      <BudAvatar bud={bud} size={22} />
                     </div>
                     <div className="flex gap-1 rounded-2xl rounded-bl-md bg-surface-muted px-4 py-4">
                       <span className="h-2 w-2 animate-bounce rounded-full bg-muted" />
@@ -265,6 +361,7 @@ export default function ChatPage() {
             </div>
 
             <form onSubmit={handleSend} className="flex gap-3 border-t border-border bg-surface px-6 py-4">
+              {micAllowed && <MicButton onText={addSpokenText} disabled={thinking || loadingChat} />}
               <input
                 ref={inputRef}
                 type="text"
@@ -277,7 +374,7 @@ export default function ChatPage() {
               <button
                 type="submit"
                 disabled={thinking || loadingChat || draft.trim() === ""}
-                className="rounded-full bg-primary px-6 py-3 font-semibold text-on-priamry transition hover:bg-primary-hover disabled:opacity-50"
+                className="rounded-full bg-primary px-6 py-3 font-semibold text-on-primary transition hover:bg-primary-hover disabled:opacity-50"
                 >
                   Send
                 </button>
